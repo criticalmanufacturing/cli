@@ -121,6 +121,36 @@ describe('CLI installation on disk', () => {
         expectNoStagingDirectories();
     });
 
+    test('replaces a stale non-directory install entry', async () => {
+        fs.rmSync(installPath, { recursive: true });
+        writeFile(installPath, 'stale launcher');
+        loadInstaller();
+        const callback = jest.fn();
+
+        await install(callback);
+
+        expect(callback).toHaveBeenCalledWith(null);
+        expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
+        expectNoStagingDirectories();
+    });
+
+    test('backs up an install entry created while staging', async () => {
+        fs.rmSync(installPath, { recursive: true });
+        loadInstaller();
+        const copy = fs.cpSync;
+        jest.spyOn(fs, 'cpSync').mockImplementationOnce((...args) => {
+            copy(...args);
+            writeFile(path.join(installPath, 'cmf'), 'competing binary');
+        });
+        const callback = jest.fn();
+
+        await install(callback);
+
+        expect(callback).toHaveBeenCalledWith(null);
+        expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
+        expectNoStagingDirectories();
+    });
+
     test('rejects unsupported Node versions before modifying the installation', async () => {
         loadInstaller();
         const descriptor = Object.getOwnPropertyDescriptor(process.versions, 'node');
