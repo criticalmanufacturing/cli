@@ -6,7 +6,12 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Cmf.CLI.Core;
 using Cmf.CLI.Core.Enums;
+using Cmf.CLI.Core.Constants;
+using Cmf.CLI.Core.Interfaces;
+using Cmf.CLI.Core.Repository.Credentials;
 using Cmf.CLI.Utilities;
+using Microsoft.Extensions.DependencyInjection;
+using ExecutionContext = Cmf.CLI.Core.Objects.ExecutionContext;
 
 namespace Cmf.CLI.Commands
 {
@@ -76,6 +81,14 @@ namespace Cmf.CLI.Commands
             ps.UseShellExecute = false;
             ps.RedirectStandardOutput = !inheritOutput;
             ps.RedirectStandardError = !inheritError;
+            var authStore = ExecutionContext.ServiceProvider.GetRequiredService<IRepositoryAuthStore>();
+            var authFile = authStore.Load().GetAwaiter().GetResult();
+            if (authStore.GetCredentialsFor(RepositoryCredentialsType.Portal, authFile, CmfAuthConstants.PortalRepository)
+                is BearerCredential portalCredential)
+            {
+                ps.Environment[PortalRepositoryCredentials.TokenEnvVar] = portalCredential.Token;
+            }
+
             Log.Debug($"Running plugin {commandName} (stdout {(inheritOutput ? "inherited" : "relayed")}, stderr {(inheritError ? "inherited" : "relayed")})");
 
             Action<string> outputHandler = Console.WriteLine;
