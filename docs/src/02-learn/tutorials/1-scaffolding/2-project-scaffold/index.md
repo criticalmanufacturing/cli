@@ -69,7 +69,7 @@ This section guides you through creating a traditional project scaffold. Adapt t
 
     # ATTENTION: To create Iot Package Layer supporting Tasks Package Library uncomment the command below:
     
-    # cmf new iot --isAngularPackage --htmlPackageLocation .\Cmf.Custom.Html
+    # cmf new iot --isAngularPackage --htmlPackageLocation .\Cmf.Custom.HTML
     ```
 
 === "MES v9 or below"
