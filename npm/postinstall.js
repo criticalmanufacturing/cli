@@ -133,6 +133,13 @@ async function install(callback) {
     return callback(null);
 }
 
+function replaceDirectoryContents(src, dest) {
+    for (const entry of fs.readdirSync(dest)) {
+        fs.rmSync(path.join(dest, entry), { recursive: true, force: true });
+    }
+    fs.cpSync(src, dest, { recursive: true, verbatimSymlinks: true });
+}
+
 function replaceInstallation(src, installPath, binName) {
     // Stage a complete package before touching the installed version. Merging
     // directories leaves deleted/renamed templates behind after an upgrade.
@@ -150,19 +157,28 @@ function replaceInstallation(src, installPath, binName) {
             fs.chmodSync(binaryPath, fs.statSync(binaryPath).mode | 0o111);
         }
 
-        let hasPrevious = false;
+        let hasPrevious = true;
+        let placeInstallation = fs.renameSync;
         try {
             fs.renameSync(installPath, previousPath);
-            hasPrevious = true;
         } catch (err) {
-            if (err.code !== 'ENOENT') throw err;
+            if (err.code === 'ENOENT') {
+                hasPrevious = false;
+            } else if (err.code === 'EXDEV' && fs.lstatSync(installPath).isDirectory()) {
+                // OverlayFS can reject renaming a directory from a lower image layer.
+                // Back it up before replacing the contents in place.
+                fs.cpSync(installPath, previousPath, { recursive: true, verbatimSymlinks: true });
+                placeInstallation = replaceDirectoryContents;
+            } else {
+                throw err;
+            }
         }
         try {
-            fs.renameSync(nextPath, installPath);
+            placeInstallation(nextPath, installPath);
         } catch (err) {
             if (hasPrevious) {
                 try {
-                    fs.renameSync(previousPath, installPath);
+                    placeInstallation(previousPath, installPath);
                 } catch (restoreError) {
                     preserveBackup = true;
                     err.message += ` Previous installation preserved at ${previousPath}: ${restoreError.message}`;
