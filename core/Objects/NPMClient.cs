@@ -253,6 +253,10 @@ namespace Cmf.CLI.Core.Objects
             Log.Debug($"Got response HTTP code {res.StatusCode}");
             if (res.StatusCode != HttpStatusCode.OK)
             {
+                if (IsTransientStatusCode(res.StatusCode))
+                {
+                    res.EnsureSuccessStatusCode();
+                }
                 Log.Error($"Could not get package {packageName}@{version} from {this.baseUrl}: {res.StatusCode}");
                 return null;
             }
@@ -263,7 +267,14 @@ namespace Cmf.CLI.Core.Objects
             return !packageVersion.Versions.ContainsKey(version) ? null : packageVersion.Versions[version];
         }
         
-        public async Task<CmfPackageV1> FetchPackageVersion(string packageName, string version)
+        /// <summary>Fetches a package manifest, retrying transient download failures.</summary>
+        /// <param name="packageName">The package name.</param>
+        /// <param name="version">The exact package version.</param>
+        /// <returns>The package manifest, or null if the package or version is not found.</returns>
+        public Task<CmfPackageV1> FetchPackageVersion(string packageName, string version) =>
+            RetryPackageDownload(() => FetchPackageVersionOnce(packageName, version), packageName, version);
+
+        private async Task<CmfPackageV1> FetchPackageVersionOnce(string packageName, string version)
         {
             try
             {
@@ -275,6 +286,10 @@ namespace Cmf.CLI.Core.Objects
                 if (res.StatusCode != HttpStatusCode.OK)
                 {
                     Log.Debug($"Could not get package {packageName}@{version} from {this.baseUrl}: {res.StatusCode}");
+                    if (IsTransientStatusCode(res.StatusCode))
+                    {
+                        res.EnsureSuccessStatusCode();
+                    }
                     return null;
                 }
                 var body = await res.Content.ReadAsStringAsync(timeout.Token);
@@ -305,7 +320,15 @@ namespace Cmf.CLI.Core.Objects
             }
         }
 
-        public async Task<IFileInfo> DownloadPackage(string packageName, string version, IFileInfo output)
+        /// <summary>Downloads a package archive, restarting on transient failures.</summary>
+        /// <param name="packageName">The package name.</param>
+        /// <param name="version">The exact package version.</param>
+        /// <param name="output">The file to create or overwrite.</param>
+        /// <returns>The downloaded file, or null if the package or version is not found.</returns>
+        public Task<IFileInfo> DownloadPackage(string packageName, string version, IFileInfo output) =>
+            RetryPackageDownload(() => DownloadPackageOnce(packageName, version, output), packageName, version);
+
+        private async Task<IFileInfo> DownloadPackageOnce(string packageName, string version, IFileInfo output)
         {
             var client = this.client;
 
@@ -317,17 +340,13 @@ namespace Cmf.CLI.Core.Objects
                     return null;
                 }
 
-                // Open a FileStream for writing the downloaded file
-                if (!output.Exists)
-                {
-                    await using var stream = output.Create();
-                }
-                await using var fileStream = output.OpenWrite();
                 Log.Warning($"Downloading package {pkg.Dist.Tarball}");
                 using var timeout = CreateDefaultTimeout();
                 // Get the HTTP response as a stream
                 using var response = await client.GetAsync(pkg.Dist.Tarball, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
                 response.EnsureSuccessStatusCode(); // Throw if not successful
+                // A retry must discard any partial content, including trailing bytes.
+                await using var fileStream = output.Create();
                 Log.Debug("Download got a successful code, saving to temp file");
                 Stopwatch stopwatch = new Stopwatch();
                 stopwatch.Start();
@@ -534,6 +553,36 @@ namespace Cmf.CLI.Core.Objects
 
             return root.ToString(Formatting.None);
         }
+
+        private static async Task<T> RetryPackageDownload<T>(Func<Task<T>> download, string packageName, string version)
+        {
+            const int maxAttempts = 3;
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await download();
+                }
+                catch (Exception exception) when (attempt < maxAttempts && IsTransientDownloadFailure(exception))
+                {
+                    Log.Warning(string.Format(CoreMessages.PackageDownloadRetry, packageName, version, attempt + 1,
+                        maxAttempts, attempt, exception.Message));
+                    await Task.Delay(TimeSpan.FromSeconds(attempt));
+                }
+            }
+        }
+
+        private static bool IsTransientDownloadFailure(Exception exception) => exception switch
+        {
+            CliException { InnerException: OperationCanceledException } => true,
+            HttpRequestException request => request.StatusCode == null || IsTransientStatusCode(request.StatusCode.Value),
+            HttpIOException => true,
+            IOException { InnerException: System.Net.Sockets.SocketException } => true,
+            _ => false
+        };
+
+        private static bool IsTransientStatusCode(HttpStatusCode statusCode) =>
+            statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
 
         private CancellationTokenSource CreateDefaultTimeout() => new(TimeSpan.FromSeconds(timeoutSeconds));
 
