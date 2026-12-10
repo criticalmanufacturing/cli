@@ -68,6 +68,20 @@ namespace Cmf.CLI.Core {
                 return ResourceManager.GetString("ContentToPackNotFound", resourceCulture);
             }
         }
+
+        /// <summary>Looks up the Docker login failure message.</summary>
+        public static string DockerLoginFailed {
+            get {
+                return ResourceManager.GetString("DockerLoginFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>Looks up the Docker login start failure message.</summary>
+        public static string DockerLoginStartFailed {
+            get {
+                return ResourceManager.GetString("DockerLoginStartFailed", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to It was not possible to read the manifest file..
