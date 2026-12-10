@@ -255,7 +255,7 @@ namespace Cmf.CLI.Core.Objects
             {
                 if (IsTransientStatusCode(res.StatusCode))
                 {
-                    res.EnsureSuccessStatusCode();
+                    EnsurePackageDownloadSuccess(res);
                 }
                 Log.Error($"Could not get package {packageName}@{version} from {this.baseUrl}: {res.StatusCode}");
                 return null;
@@ -288,7 +288,7 @@ namespace Cmf.CLI.Core.Objects
                     Log.Debug($"Could not get package {packageName}@{version} from {this.baseUrl}: {res.StatusCode}");
                     if (IsTransientStatusCode(res.StatusCode))
                     {
-                        res.EnsureSuccessStatusCode();
+                        EnsurePackageDownloadSuccess(res);
                     }
                     return null;
                 }
@@ -344,7 +344,7 @@ namespace Cmf.CLI.Core.Objects
                 using var timeout = CreateDefaultTimeout();
                 // Get the HTTP response as a stream
                 using var response = await client.GetAsync(pkg.Dist.Tarball, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-                response.EnsureSuccessStatusCode(); // Throw if not successful
+                EnsurePackageDownloadSuccess(response);
                 // A retry must discard any partial content, including trailing bytes.
                 await using var fileStream = output.Create();
                 Log.Debug("Download got a successful code, saving to temp file");
@@ -565,11 +565,47 @@ namespace Cmf.CLI.Core.Objects
                 }
                 catch (Exception exception) when (attempt < maxAttempts && IsTransientDownloadFailure(exception))
                 {
+                    var delay = exception is PackageDownloadHttpException request
+                        ? request.RetryDelay
+                        : TimeSpan.FromSeconds(attempt);
                     Log.Warning(string.Format(CoreMessages.PackageDownloadRetry, packageName, version, attempt + 1,
-                        maxAttempts, attempt, exception.Message));
-                    await Task.Delay(TimeSpan.FromSeconds(attempt));
+                        maxAttempts, delay.TotalSeconds, exception.Message));
+                    await Task.Delay(delay);
                 }
             }
+        }
+
+        private sealed class PackageDownloadHttpException(HttpRequestException exception, TimeSpan retryDelay)
+            : HttpRequestException(exception.Message, exception, exception.StatusCode)
+        {
+            internal TimeSpan RetryDelay { get; } = retryDelay;
+        }
+
+        private static void EnsurePackageDownloadSuccess(HttpResponseMessage response)
+        {
+            try
+            {
+                response.EnsureSuccessStatusCode();
+            }
+            catch (HttpRequestException exception) when (IsTransientStatusCode(response.StatusCode) &&
+                GetRetryAfterDelay(response, DateTimeOffset.UtcNow) is { } retryDelay)
+            {
+                // Preserve the server's delay after the response is disposed.
+                throw new PackageDownloadHttpException(exception, retryDelay);
+            }
+        }
+
+        internal static TimeSpan? GetRetryAfterDelay(HttpResponseMessage response, DateTimeOffset now)
+        {
+            var retryAfter = response.Headers.RetryAfter;
+            var delay = retryAfter?.Delta ?? retryAfter?.Date - now;
+            if (delay is null || delay < TimeSpan.Zero)
+            {
+                return null;
+            }
+
+            var maxDelay = TimeSpan.FromSeconds(60);
+            return delay > maxDelay ? maxDelay : delay;
         }
 
         private static bool IsTransientDownloadFailure(Exception exception) => exception switch
