@@ -3,7 +3,7 @@
 "use strict";
 
 const path = require('path'),
-    mkdirp = require('mkdirp'),
+    { mkdirp } = require('mkdirp'),
     rimraf = require('rimraf'),
     fs = require('fs'),
     axios = require('axios'),
@@ -23,14 +23,14 @@ const error = dbg("cmf:debug:error");
 
 async function getInstallationPath() {
     debug("Getting installation path...");
-    debug("Targeting node_modules/.bin/cmf-cli. Making sure path exists...");
+    debug("Targeting node_modules/.bin/cmf-cli. Making sure parent path exists...");
     // __dirname is always <node_modules>/@criticalmanufacturing/cli, so two
     // levels up is always the node_modules/ dir that owns .bin/ — whether this
     // is a local install (with or without shrinkwrap) or a global install.
-    const dir = path.join(path.resolve(__dirname, '..', '..'), ".bin", "cmf-cli");
-    await mkdirp(dir);
+    const binDirectory = path.join(path.resolve(__dirname, '..', '..'), ".bin");
+    await mkdirp(binDirectory);
     debug(`Install path exists!`);
-    return dir;
+    return path.join(binDirectory, "cmf-cli");
 }
 
 /**
@@ -133,6 +133,13 @@ async function install(callback) {
     return callback(null);
 }
 
+function replaceDirectoryContents(src, dest) {
+    for (const entry of fs.readdirSync(dest)) {
+        fs.rmSync(path.join(dest, entry), { recursive: true, force: true });
+    }
+    fs.cpSync(src, dest, { recursive: true, verbatimSymlinks: true });
+}
+
 function replaceInstallation(src, installPath, binName) {
     // Stage a complete package before touching the installed version. Merging
     // directories leaves deleted/renamed templates behind after an upgrade.
@@ -150,15 +157,32 @@ function replaceInstallation(src, installPath, binName) {
             fs.chmodSync(binaryPath, fs.statSync(binaryPath).mode | 0o111);
         }
 
-        fs.renameSync(installPath, previousPath);
+        let hasPrevious = true;
+        let placeInstallation = fs.renameSync;
         try {
-            fs.renameSync(nextPath, installPath);
+            fs.renameSync(installPath, previousPath);
         } catch (err) {
-            try {
-                fs.renameSync(previousPath, installPath);
-            } catch (restoreError) {
-                preserveBackup = true;
-                err.message += ` Previous installation preserved at ${previousPath}: ${restoreError.message}`;
+            if (err.code === 'ENOENT') {
+                hasPrevious = false;
+            } else if (err.code === 'EXDEV' && fs.lstatSync(installPath).isDirectory()) {
+                // OverlayFS can reject renaming a directory from a lower image layer.
+                // Back it up before replacing the contents in place.
+                fs.cpSync(installPath, previousPath, { recursive: true, verbatimSymlinks: true });
+                placeInstallation = replaceDirectoryContents;
+            } else {
+                throw err;
+            }
+        }
+        try {
+            placeInstallation(nextPath, installPath);
+        } catch (err) {
+            if (hasPrevious) {
+                try {
+                    placeInstallation(previousPath, installPath);
+                } catch (restoreError) {
+                    preserveBackup = true;
+                    err.message += ` Previous installation preserved at ${previousPath}: ${restoreError.message}`;
+                }
             }
             throw err;
         }

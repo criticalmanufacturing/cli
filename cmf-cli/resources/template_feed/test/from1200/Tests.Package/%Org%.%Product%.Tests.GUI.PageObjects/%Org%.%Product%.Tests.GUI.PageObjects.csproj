@@ -22,8 +22,6 @@
     <PackageReference Include="Cmf.Dev.Core.TestUtilities" Version="<%= $CLI_PARAM_MESVersion %>" />
     <PackageReference Include="Cmf.Core.Shell.PageObjects" Version="<%= $CLI_PARAM_MESVersion %>" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="16.9.4" />
-    <PackageReference Include="MSTest.TestAdapter" Version="4.3.3" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.3.3" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Cmf.MES.PageObjects" Version="<%= $CLI_PARAM_MESVersion %>" />
