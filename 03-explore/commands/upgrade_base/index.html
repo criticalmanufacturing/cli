@@ -3357,9 +3357,9 @@
 
 <h1 id="upgrade-base">upgrade base</h1>
 <p>Upgrade the MES baseline of a package directory and its project configuration:</p>
-<div class="highlight"><pre><span></span><code>cmf<span class="w"> </span>upgrade<span class="w"> </span>base<span class="w"> </span>.<span class="w"> </span><span class="m">12</span>.0.0-beta.1<span class="w"> </span>--iotVersion<span class="w"> </span><span class="m">12</span>.0.0-beta.1
+<div class="highlight"><pre><span></span><code>cmf<span class="w"> </span>upgrade<span class="w"> </span>base<span class="w"> </span>.<span class="w"> </span><span class="m">12</span>.0.0-beta.1
 </code></pre></div>
-<p><code>BaseVersion</code> and a supplied <code>--iotVersion</code> require NuGet MES versions with major version 10 or higher; prereleases are supported. Omitting <code>--iotVersion</code> preserves the existing IoT workflow and masterdata behavior.</p>
+<p><code>BaseVersion</code> requires NuGet MES versions with major version 10 or higher; prereleases are supported. Use <code>--manifest</code> to select the manifest used for the upgrade.</p>
 <p>Arguments and target project configurations are validated before files change, including targets outside the current project. Errors identify the argument or configuration field and expected format.</p>
 
 

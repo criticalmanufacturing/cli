@@ -3366,6 +3366,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#npm-registry-request-timeout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NPM Registry Request Timeout
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3422,6 +3433,8 @@
 <h2 id="version-check">Version Check</h2>
 <p>The CLI checks for a newer version at startup. This can be skipped via an environment variable:</p>
 <p><code>cmf_cli_skip_version_check</code> - skip the version check at startup. Useful in CI/CD pipelines to avoid network calls. Set to <code>true</code> to skip, do not set or set to <code>false</code> to keep the default behavior.</p>
+<h2 id="npm-registry-request-timeout">NPM Registry Request Timeout</h2>
+<p>Package metadata lookups, archive downloads, package searches, and plugin searches have a 30-second timeout per request by default. Set <code>CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS</code> to a whole number of seconds from 1 to 900 to change this limit.</p>
 
 
 

@@ -11,7 +11,7 @@
     {
       "name": "01-install/index.html",
       "digest": {
-        "sha256": "9b199b57534b5d0accbdcdf037f2e941738cc840a8fedc16e985e0dc4b2bbc3b"
+        "sha256": "7a55809a39a64cf16afe27efa63e8aab9917d64a12adf7a447fb14371ed73ba8"
       }
     },
     {
@@ -53,7 +53,7 @@
     {
       "name": "02-learn/help/index.html",
       "digest": {
-        "sha256": "58c1ff22f7146c78a33d796d4872804506442b4ab6d50e9aef08fc999b43b239"
+        "sha256": "6be8d3d473329e3b86eabb1c1c0fab7f9ca548779c85e364d10002041d4a1850"
       }
     },
     {
@@ -197,7 +197,7 @@
     {
       "name": "03-explore/commands/new_business/index.html",
       "digest": {
-        "sha256": "2479be470c811de092e90f6828c3e31977e90c7d4e9e4ba35d7bb887b9135936"
+        "sha256": "eaa668677e388705a8b8c07b59e180b1cd8b8e940d68156ccfb47e2467c3558f"
       }
     },
     {
@@ -287,7 +287,7 @@
     {
       "name": "03-explore/commands/upgrade_base/index.html",
       "digest": {
-        "sha256": "b5d68e124cc670b7c5da8d2773b31ba26a59d0c6e08fe7b171caa8e9b19859c1"
+        "sha256": "446cdce4602e5539d15e81b93565af6bf39f46eaa930f389d2876e73f863d7d6"
       }
     },
     {
@@ -773,19 +773,19 @@
     {
       "name": "search/search_index.json",
       "digest": {
-        "sha256": "522193682b2db772d83427377cca8fb35598445fd4adc23afc7aef40af269ded"
+        "sha256": "b95e0db3d7b7012c58e2f646cfda1e0e3b1c8d07824c5879bbf3436643afc37f"
       }
     },
     {
       "name": "sitemap.xml",
       "digest": {
-        "sha256": "fb0cee7bc03df59205763ef8558b456c0240ca1e2ebd95b8aa7788973b888cba"
+        "sha256": "a9cd4c6597953e99969304e5c7bcbd1b127e8ed581e9c92ec53ea14c24c9566c"
       }
     },
     {
       "name": "sitemap.xml.gz",
       "digest": {
-        "sha256": "b896ba82a09d22b0dc71fc9f157cd02f54f2e1066a5b98b5912d91a2cdbe5026"
+        "sha256": "737db9dbea3cd3b6271b31e6b12062a778066a250f678ec6da1bc90aedfd0b83"
       }
     },
     {
@@ -808,7 +808,7 @@
         {
           "uri": "pkg:docker/python@3.13-slim-trixie?platform=linux%2Famd64",
           "digest": {
-            "sha256": "7249d5587b78209a006dc4a3b5340678f84ea729239193aa559962cd8c1fce50"
+            "sha256": "168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"
           }
         }
       ],
@@ -840,7 +840,7 @@
                 "target": "export",
                 "vcs:localdir:context": "docs",
                 "vcs:localdir:dockerfile": "docs",
-                "vcs:revision": "386f315bd76b277e2b59cb196a0597519e181732",
+                "vcs:revision": "9a5d114d402379bd6201924b7ea6aee3aeb2ae83",
                 "vcs:source": "https://github.com/criticalmanufacturing/cli"
               }
             }
@@ -851,16 +851,16 @@
       "internalParameters": {
         "buildConfig": {
           "digestMapping": {
-            "sha256:1a4f6093a2c165015c07cad747803e919c288be732001fff13dedee81acbb6b3": "step3",
-            "sha256:2da8a2a6ccdaac851aeaaa70a7a0d5058fb2436e2c424c8f41cf2d74908fa3f9": "step1",
-            "sha256:5668a287e725aaf42713ba38e615f2e603d69f7a63c8a401393ffd155161f7bc": "step2",
-            "sha256:858aaa8690dab55d9374d7684e74b98c7bf7a5e135dfb3fde763db23f0bb5054": "step9",
-            "sha256:9b2f77095e173fd2f03a8b9c5b73e7cda504dcb67a642e4a37381a844213cc84": "step7",
-            "sha256:b98eeb4c617af6ec423f620931cbca92f431b6a609f11390d8c493d13ee64c12": "step6",
-            "sha256:be96d2766c693775a9a8e5cef489ca5450f6f148ebe6b8146414fe8a56804138": "step8",
-            "sha256:cb7821b4610f40ac5b4b69c08806b151674be82f8ab0a9fdec0363885a15a8d3": "step0",
-            "sha256:cdaa63d9e0134e59351d0772c99fd129a6aff89ec7bb05eb66133bd255fdb1cf": "step5",
-            "sha256:d6e88c806e84e221a036c05a227221421240476a75a91ec8299bb5627a92eb02": "step4"
+            "sha256:21c9ed95a4dfe1f60e95ef3fe896255e444d40482d8dc1d4d45b00d5a43fbacf": "step5",
+            "sha256:4d3b9620c995fe88935ad228550ea0906d6e8e6a523cd00316b51be1c0c54eb9": "step2",
+            "sha256:7a36b19256bc392acea8273a59f300bd372326662b150dbfb6a02177615c63b2": "step7",
+            "sha256:9ba20cbc6ff1c40bc3bebba3132626f7d2a0cad57d4eaff6c71dd87f680c4879": "step4",
+            "sha256:b58bace964bdf327209bc56cfa08ba179b5e5d4e70bd142b2f3c7cc47337d4e5": "step8",
+            "sha256:d59ef4f57055f02c5cf6cb7b3d98b90265f11589bf190c8cd217ee7b5bd6d864": "step3",
+            "sha256:de593f035ef8fc7335997a3ccfaec54df18777e28b520fda49ce247a7fb112b1": "step9",
+            "sha256:dfb007ee71f85d96bd7c79ff613ba238fdedfb10716d3d34adf170befb7e7a7a": "step6",
+            "sha256:e0a5a285cbf4a59a0fbe3491cd76940f32e0d6ea4be050c5fe2522c01dc2c5e3": "step0",
+            "sha256:fa0537fd2b5fdfbe6855b83655b6a32b0050b0c5902ed1453f0a8c7518982b60": "step1"
           },
           "llbDefinition": [
             {
@@ -868,7 +868,7 @@
               "op": {
                 "Op": {
                   "source": {
-                    "identifier": "docker-image://docker.io/library/python:3.13-slim-trixie@sha256:7249d5587b78209a006dc4a3b5340678f84ea729239193aa559962cd8c1fce50"
+                    "identifier": "docker-image://docker.io/library/python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"
                   }
                 },
                 "constraints": {},
@@ -1149,27 +1149,45 @@
         "github_actor_id": "3718704",
         "github_event_name": "push",
         "github_event_payload": {
-          "after": "386f315bd76b277e2b59cb196a0597519e181732",
+          "after": "9a5d114d402379bd6201924b7ea6aee3aeb2ae83",
           "base_ref": null,
-          "before": "e5c401893e6618ea09114a6e23b3838a3910a036",
+          "before": "386f315bd76b277e2b59cb196a0597519e181732",
           "commits": [
             {
               "author": {
-                "email": "joaomoreira@criticalmanufacturing.com",
-                "name": "jpsmoreira",
-                "username": "cmf-moreira"
-              },
-              "committer": {
                 "email": "3718704+joaoopereira@users.noreply.github.com",
                 "name": "João Octávio Pereira",
                 "username": "joaoopereira"
               },
+              "committer": {
+                "email": "noreply@github.com",
+                "name": "GitHub",
+                "username": "web-flow"
+              },
               "distinct": false,
-              "id": "381bac1054d8f22bc5fa2cb8a99b836716e65495",
-              "message": "docs: fix HTML config transform example to set advancedCustomization under debug\n\nThe example set advancedCustomization at the root of config.json, a path the UI\ndoes not read. Move it under debug, restructure the page into two examples,\nand document that the source path resolves relative to the layer's\ncmfpackage.json, that multiple Transform entries are concatenated, and that\nthe generated file always carries customizationVersion.\n\nCloses #882",
-              "timestamp": "2026-11-06T15:23:52Z",
-              "tree_id": "8540d8b45072ed80e03f73dc2019a16d035f946f",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/381bac1054d8f22bc5fa2cb8a99b836716e65495"
+              "id": "4ccd9d1c98d9c6ec5dc754201450e033fbf6b441",
+              "message": "chore: release 6.0.2",
+              "timestamp": "2026-11-24T22:34:00Z",
+              "tree_id": "df1f792a99d6f64f11611b1ad560ec04bb736121",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/4ccd9d1c98d9c6ec5dc754201450e033fbf6b441"
+            },
+            {
+              "author": {
+                "email": "joaopereira@criticalmanufacturing.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "committer": {
+                "email": "joaopereira@criticalmanufacturing.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "cdb0d07112fb5d5a56113f4d99e99d3c187dc276",
+              "message": "docs(skills): clarify release commit messages",
+              "timestamp": "2026-11-24T22:38:19Z",
+              "tree_id": "29d8235e43a046be3a348d4eb267bd825b420aa2",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/cdb0d07112fb5d5a56113f4d99e99d3c187dc276"
             },
             {
               "author": {
@@ -1178,21 +1196,21 @@
                 "username": "dependabot[bot]"
               },
               "committer": {
-                "email": "pedro1998pinho@gmail.com",
-                "name": "Pedro Xavier Pinho",
-                "username": "Rockdell"
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "30f69dbd84c78b8c7157b854af35a82609db44cc",
-              "message": "chore(deps): Bump DefaultDocumentation from 1.2.4 to 1.2.6\n\n---\nupdated-dependencies:\n- dependency-name: DefaultDocumentation\n  dependency-version: 1.2.6\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] \u003csupport@github.com\u003e",
-              "timestamp": "2026-11-06T15:32:18Z",
-              "tree_id": "014ab9afd6b8b3b48d3f570c6e14acd8f8624603",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/30f69dbd84c78b8c7157b854af35a82609db44cc"
+              "id": "ad48dea33bd38adbc2f04bf4dc88040f1ee9bf21",
+              "message": "chore(deps): Bump Microsoft.NET.Test.Sdk from 18.5.1 to 18.12.0\n\n---\nupdated-dependencies:\n- dependency-name: Microsoft.NET.Test.Sdk\n  dependency-version: 18.12.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] \u003csupport@github.com\u003e",
+              "timestamp": "2026-11-24T23:06:44Z",
+              "tree_id": "0d080e6ecf03483bb8a0ef2f782bdbb9d81a6b8e",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/ad48dea33bd38adbc2f04bf4dc88040f1ee9bf21"
             },
             {
               "author": {
-                "email": "PedroPinho@criticalmanufacturing.com",
-                "name": "Pedro Pinho"
+                "email": "josemelo@criticalmanufacturing.com",
+                "name": "Jose Melo"
               },
               "committer": {
                 "email": "3718704+joaoopereira@users.noreply.github.com",
@@ -1200,11 +1218,80 @@
                 "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "d9554d76bebded85ce3ea93be9412bcef25c0cdb",
-              "message": "chore: bump to 6.0.2-0",
-              "timestamp": "2026-11-06T16:15:45Z",
-              "tree_id": "ff2c7c4f5ab1323f79dea20e13ae56ef1805569e",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/d9554d76bebded85ce3ea93be9412bcef25c0cdb"
+              "id": "754129f706cf00642a89c2db83517bd372b66767",
+              "message": "fix(new): include application version assembly by default for App repositories",
+              "timestamp": "2026-11-24T23:11:16Z",
+              "tree_id": "5e692ab4d149a82807fb758b47dcc13f7a4394f5",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/754129f706cf00642a89c2db83517bd372b66767"
+            },
+            {
+              "author": {
+                "email": "josemelo@criticalmanufacturing.com",
+                "name": "Jose Melo"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "6564275e32e3279004e0c628dcb04d883921ca07",
+              "message": "fix: add null-check to ExecutionContext ProjectConfig",
+              "timestamp": "2026-11-24T23:11:16Z",
+              "tree_id": "6c323bba1ed532005818f5d2b24f8dac214e083e",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/6564275e32e3279004e0c628dcb04d883921ca07"
+            },
+            {
+              "author": {
+                "email": "josemelo@criticalmanufacturing.com",
+                "name": "Jose Melo"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "d56b86a15ccf1e78f2be18d29a9d07408aa697bb",
+              "message": "fix(new): configure Angular allowed hosts for MES 12 apps",
+              "timestamp": "2026-11-24T23:15:36Z",
+              "tree_id": "319c12b321334202ec2cc7a74544e131faf2c23a",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/d56b86a15ccf1e78f2be18d29a9d07408aa697bb"
+            },
+            {
+              "author": {
+                "email": "josemelo@criticalmanufacturing.com",
+                "name": "Jose Melo"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "776a158be220cf5b895b9c640272330953823575",
+              "message": "fix(new): handle self-closing base href in HTML apps",
+              "timestamp": "2026-11-24T23:15:36Z",
+              "tree_id": "3357c89b576880a6baae1dd158bc0875512ecd3e",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/776a158be220cf5b895b9c640272330953823575"
+            },
+            {
+              "author": {
+                "email": "49699333+dependabot[bot]@users.noreply.github.com",
+                "name": "dependabot[bot]",
+                "username": "dependabot[bot]"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "480f66d954fcaabfa085c6962c39709346299733",
+              "message": "chore(deps): bump the npm_and_yarn group across 3 directories with 4 updates\n\nBumps the npm_and_yarn group with 1 update in the / directory: [brace-expansion](https://github.com/juliangruber/brace-expansion).\nBumps the npm_and_yarn group with 1 update in the /cmf-cli/resources/template_feed/plugin/Plugin.Template/npm directory: [adm-zip](https://github.com/cthackers/adm-zip).\nBumps the npm_and_yarn group with 3 updates in the /npm directory: [brace-expansion](https://github.com/juliangruber/brace-expansion), [axios](https://github.com/axios/axios) and [ip-address](https://github.com/beaugunderson/ip-address).\n\nUpdates `brace-expansion` from 1.1.14 to 1.1.21\n- [Release notes](https://github.com/juliangruber/brace-expansion/releases)\n- [Commits](https://github.com/juliangruber/brace-expansion/compare/v1.1.14...v1.1.21)\n\nUpdates `brace-expansion` from 1.1.14 to 1.1.21\n- [Release notes](https://github.com/juliangruber/brace-expansion/releases)\n- [Commits](https://github.com/juliangruber/brace-expansion/compare/v1.1.14...v1.1.21)\n\nUpdates `adm-zip` from 0.5.18 to 0.6.1\n- [Release notes](https://github.com/cthackers/adm-zip/releases)\n- [Changelog](https://github.com/cthackers/adm-zip/blob/master/history.md)\n- [Commits](https://github.com/cthackers/adm-zip/compare/v0.5.18...v0.6.1)\n\nUpdates `brace-expansion` from 1.1.18 to 1.1.21\n- [Release notes](https://github.com/juliangruber/brace-expansion/releases)\n- [Commits](https://github.com/juliangruber/brace-expansion/compare/v1.1.14...v1.1.21)\n\nUpdates `brace-expansion` from 2.1.4 to 2.1.7\n- [Release notes](https://github.com/juliangruber/brace-expansion/releases)\n- [Commits](https://github.com/juliangruber/brace-expansion/compare/v1.1.14...v1.1.21)\n\nUpdates `axios` from 1.19.0 to 1.20.0\n- [Release notes](https://github.com/axios/axios/releases)\n- [Changelog](https://github.com/axios/axios/blob/v1.x/CHANGELOG.md)\n- [Commits](https://github.com/axios/axios/compare/v1.19.0...v1.20.0)\n\nUpdates `axios` from 1.19.0 to 1.20.0\n- [Release notes](https://github.com/axios/axios/releases)\n- [Changelog](https://github.com/axios/axios/blob/v1.x/CHANGELOG.md)\n- [Commits](https://github.com/axios/axios/compare/v1.19.0...v1.20.0)\n\nUpdates `brace-expansion` from 1.1.18 to 1.1.21\n- [Release notes](https://github.com/juliangruber/brace-expansion/releases)\n- [Commits](https://github.com/juliangruber/brace-expansion/compare/v1.1.14...v1.1.21)\n\nUpdates `ip-address` from 10.4.0 to 10.7.6\n- [Release notes](https://github.com/beaugunderson/ip-address/releases)\n- [Commits](https://github.com/beaugunderson/ip-address/compare/v10.4.0...v10.7.6)\n\n---\nupdated-dependencies:\n- dependency-name: adm-zip\n  dependency-version: 0.6.1\n  dependency-type: direct:production\n- dependency-name: axios\n  dependency-version: 1.20.0\n  dependency-type: direct:production\n- dependency-name: axios\n  dependency-version: 1.20.0\n  dependency-type: direct:production\n- dependency-name: brace-expansion\n  dependency-version: 1.1.21\n  dependency-type: indirect\n- dependency-name: brace-expansion\n  dependency-version: 1.1.21\n  dependency-type: indirect\n- dependency-name: brace-expansion\n  dependency-version: 1.1.21\n  dependency-type: indirect\n- dependency-name: brace-expansion\n  dependency-version: 1.1.21\n  dependency-type: indirect\n- dependency-name: brace-expansion\n  dependency-version: 2.1.7\n  dependency-type: indirect\n- dependency-name: ip-address\n  dependency-version: 10.7.4\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] \u003csupport@github.com\u003e",
+              "timestamp": "2026-11-24T23:33:19Z",
+              "tree_id": "92724b0234555474e461d3ade000e1f3f768457f",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/480f66d954fcaabfa085c6962c39709346299733"
             },
             {
               "author": {
@@ -1213,16 +1300,16 @@
                 "username": "joaoopereira"
               },
               "committer": {
-                "email": "pedro1998pinho@gmail.com",
-                "name": "Pedro Xavier Pinho",
-                "username": "Rockdell"
+                "email": "joaopereira@criticalmanufacturing.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "983f232f1ac40e3010b94ee0ba8f7d2f298b9bc3",
-              "message": "fix(release): restore registry origin IP routing",
-              "timestamp": "2026-11-06T17:17:32Z",
-              "tree_id": "c23159de83321bcf76b7f743f616c2d7325f0c95",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/983f232f1ac40e3010b94ee0ba8f7d2f298b9bc3"
+              "id": "8b52966b499fd26464ee6aa7e7b155b2fd9ba809",
+              "message": "ci: cancel superseded workflow runs",
+              "timestamp": "2026-11-24T23:51:32Z",
+              "tree_id": "c5c2794f43030b5447fef809bf6374102bedba02",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/8b52966b499fd26464ee6aa7e7b155b2fd9ba809"
             },
             {
               "author": {
@@ -1236,11 +1323,11 @@
                 "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "6bfe31616631b5ead3373c1361b488fa80da6729",
-              "message": "fix(release): use Basic credentials for binary uploads",
-              "timestamp": "2026-11-06T17:49:23Z",
-              "tree_id": "3f72b5b4d48b2f869f7f22d9f2590834843b8699",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/6bfe31616631b5ead3373c1361b488fa80da6729"
+              "id": "b40cbc7131c9d05c3181159016a4284893341ced",
+              "message": "chore(deps): remove unused global-dirs dependency",
+              "timestamp": "2026-11-25T00:09:27Z",
+              "tree_id": "6d4705481c8b57fecca9c4a17839a4bb281e44af",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/b40cbc7131c9d05c3181159016a4284893341ced"
             },
             {
               "author": {
@@ -1254,168 +1341,11 @@
                 "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "c281374526d62c846b151e5adb8b3ba1f81a3a72",
-              "message": "fix(release): warn on China mirror verification failures",
-              "timestamp": "2026-11-06T17:49:23Z",
-              "tree_id": "476d135e793cdfb1ebd04512fd9844f136c7b806",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/c281374526d62c846b151e5adb8b3ba1f81a3a72"
-            },
-            {
-              "author": {
-                "email": "PedroPinho@criticalmanufacturing.com",
-                "name": "Pedro Pinho"
-              },
-              "committer": {
-                "email": "3718704+joaoopereira@users.noreply.github.com",
-                "name": "João Octávio Pereira",
-                "username": "joaoopereira"
-              },
-              "distinct": false,
-              "id": "493de136f7ae488f7b2e957eb62d9d1b8f4378d7",
-              "message": "docs(skills): add CLI release and prerelease workflow",
-              "timestamp": "2026-11-07T12:19:35Z",
-              "tree_id": "020fbed18d86909fc5c488d885e975a281dc981e",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/493de136f7ae488f7b2e957eb62d9d1b8f4378d7"
-            },
-            {
-              "author": {
-                "email": "joaopereira@criticalmanufacturing.com",
-                "name": "João Octávio Pereira",
-                "username": "joaoopereira"
-              },
-              "committer": {
-                "email": "3718704+joaoopereira@users.noreply.github.com",
-                "name": "João Octávio Pereira",
-                "username": "joaoopereira"
-              },
-              "distinct": false,
-              "id": "4329bc98a5ca818289b9af699eb3470503f2c7ed",
-              "message": "fix(npm): replace obsolete CLI files during upgrades",
-              "timestamp": "2026-11-10T13:17:13Z",
-              "tree_id": "228aa903eb8d3b0623306141d24d9f136f55cb8b",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/4329bc98a5ca818289b9af699eb3470503f2c7ed"
-            },
-            {
-              "author": {
-                "email": "joaopereira@criticalmanufacturing.com",
-                "name": "João Octávio Pereira",
-                "username": "joaoopereira"
-              },
-              "committer": {
-                "email": "3718704+joaoopereira@users.noreply.github.com",
-                "name": "João Octávio Pereira",
-                "username": "joaoopereira"
-              },
-              "distinct": false,
-              "id": "cbba8a3c1e5eeeddcbfa8b80d821b4c840f534d7",
-              "message": "fix(npm): harden installer cleanup and declare Node support",
-              "timestamp": "2026-11-10T13:17:13Z",
-              "tree_id": "aecef65694c857440516b552404c90e8aff54036",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/cbba8a3c1e5eeeddcbfa8b80d821b4c840f534d7"
-            },
-            {
-              "author": {
-                "email": "ManuelMartins@criticalmanufacturing.com",
-                "name": "Manuel Martins"
-              },
-              "committer": {
-                "email": "37194324+manel27@users.noreply.github.com",
-                "name": "Manuel Martins",
-                "username": "manel27"
-              },
-              "distinct": false,
-              "id": "4b475e8d4cd81e8247a273e04eb5a94041e48a94",
-              "message": "chore: redundant selenium packages removed from test templates",
-              "timestamp": "2026-11-13T12:55:13Z",
-              "tree_id": "fae651796656a4198e8e9d997fc8004b9053b3c4",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/4b475e8d4cd81e8247a273e04eb5a94041e48a94"
-            },
-            {
-              "author": {
-                "email": "ManuelMartins@criticalmanufacturing.com",
-                "name": "Manuel Martins"
-              },
-              "committer": {
-                "email": "37194324+manel27@users.noreply.github.com",
-                "name": "Manuel Martins",
-                "username": "manel27"
-              },
-              "distinct": false,
-              "id": "01889573660fdfe8e88e905abf7debf694dac8a4",
-              "message": "chore: sharpZipLib removed from test template",
-              "timestamp": "2026-11-13T12:55:13Z",
-              "tree_id": "23712874a531766c97fd7a2252e671803d9eee20",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/01889573660fdfe8e88e905abf7debf694dac8a4"
-            },
-            {
-              "author": {
-                "email": "ManuelMartins@criticalmanufacturing.com",
-                "name": "Manuel Martins"
-              },
-              "committer": {
-                "email": "37194324+manel27@users.noreply.github.com",
-                "name": "Manuel Martins",
-                "username": "manel27"
-              },
-              "distinct": false,
-              "id": "d56822a7b2864d92386167a50dacdeb3029458fa",
-              "message": "chore: redundant cmf packages removed from test templates",
-              "timestamp": "2026-11-13T12:55:13Z",
-              "tree_id": "d1c44f92bc99d941e66207d30f0eddecaa30e9aa",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/d56822a7b2864d92386167a50dacdeb3029458fa"
-            },
-            {
-              "author": {
-                "email": "ManuelMartins@criticalmanufacturing.com",
-                "name": "Manuel Martins"
-              },
-              "committer": {
-                "email": "37194324+manel27@users.noreply.github.com",
-                "name": "Manuel Martins",
-                "username": "manel27"
-              },
-              "distinct": false,
-              "id": "07637e8fc696afc1642f20d5537c100551767c7f",
-              "message": "chore: redundant dlls removed from test templates",
-              "timestamp": "2026-11-13T12:55:13Z",
-              "tree_id": "39996067386d0b51bbea8af6a635d6b6a7c6ab6d",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/07637e8fc696afc1642f20d5537c100551767c7f"
-            },
-            {
-              "author": {
-                "email": "JoaoMagalhaes@criticalmanufacturing.com",
-                "name": "João Magalhães",
-                "username": "JoaoMagalhaesCrit"
-              },
-              "committer": {
-                "email": "pedro1998pinho@gmail.com",
-                "name": "Pedro Xavier Pinho",
-                "username": "Rockdell"
-              },
-              "distinct": false,
-              "id": "590aa723a53e968c8cfeaf4158542e16070427bd",
-              "message": "feat(validation): validate command and project configuration versions",
-              "timestamp": "2026-11-13T14:23:02Z",
-              "tree_id": "ff37d760de2fa2927cce4f6ab184a10478e8db88",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/590aa723a53e968c8cfeaf4158542e16070427bd"
-            },
-            {
-              "author": {
-                "email": "JoaoMagalhaes@criticalmanufacturing.com",
-                "name": "João Magalhães",
-                "username": "JoaoMagalhaesCrit"
-              },
-              "committer": {
-                "email": "pedro1998pinho@gmail.com",
-                "name": "Pedro Xavier Pinho",
-                "username": "Rockdell"
-              },
-              "distinct": false,
-              "id": "ece29fead8b5b4d1766dc1ea0ae1d656c7cb0bfd",
-              "message": "docs(validation): document version input requirements",
-              "timestamp": "2026-11-13T14:23:02Z",
-              "tree_id": "6b581147f0035210a2a1a171acf24f3c6720e435",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/ece29fead8b5b4d1766dc1ea0ae1d656c7cb0bfd"
+              "id": "4b445c4cb42142aadb4c3233d6ab075ae8b25592",
+              "message": "chore(deps): bump mkdirp from 2.1.6 to 3.0.1 in /npm",
+              "timestamp": "2026-11-25T00:34:31Z",
+              "tree_id": "59b521a2a6674e6825599ff735abedc8cf1e2804",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/4b445c4cb42142aadb4c3233d6ab075ae8b25592"
             },
             {
               "author": {
@@ -1429,16 +1359,35 @@
                 "username": "ponces"
               },
               "distinct": false,
-              "id": "71cbbc1bbfc1c6afb1b8a9ec551efaaaa69e9cd6",
-              "message": "fix(init): forward HTTPS in generated devcontainers",
-              "timestamp": "2026-11-17T10:08:01Z",
-              "tree_id": "9aeaa2bfbc78133ad21a6c4b08cae5134ece3e11",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/71cbbc1bbfc1c6afb1b8a9ec551efaaaa69e9cd6"
+              "id": "e0991abd669a430b0abd3489b79d5a76cb78ec99",
+              "message": "fix(cli): restore -v alias for --version",
+              "timestamp": "2026-11-25T11:43:32Z",
+              "tree_id": "2a4b8e02a38998a6b6fa68de352c21c43398edae",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/e0991abd669a430b0abd3489b79d5a76cb78ec99"
             },
             {
               "author": {
-                "email": "ruijorge@criticalmanufacturing.com",
-                "name": "Rui Jorge"
+                "email": "47525443+oliveriosousa@users.noreply.github.com",
+                "name": "Olivério Sousa",
+                "username": "oliveriosousa"
+              },
+              "committer": {
+                "email": "noreply@github.com",
+                "name": "GitHub",
+                "username": "web-flow"
+              },
+              "distinct": false,
+              "id": "544145daee3cfb52ae43b0a97b86d099dc387705",
+              "message": "feat: refactor IoT workflow migrations- #772 (#891)\n\n* feat: refactor IoT workflow migrations\n\n* feat: add cmf project to test\n\n* fix: resolve the version of contentToPack and name of tool\n\n* Revert \"feat: add cmf project to test\"\n\nThis reverts commit 7afd931e214f8e867a411e734be5507c6b7e55f2.\n\n* fix: cleanup branch\n\n* fix: support multiple workflow folders\n\n* fix: merge with new developments\n\n---------\n\nCo-authored-by: jsousa02 \u003cjorgedaniel.sousa02@gmail.com\u003e\nCo-authored-by: Olivério Sousa \u003cOliverioSousa@criticalmanufacturing.com\u003e",
+              "timestamp": "2026-11-25T15:38:39Z",
+              "tree_id": "54b16620d644cb6555c7866991b297b53008875e",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/544145daee3cfb52ae43b0a97b86d099dc387705"
+            },
+            {
+              "author": {
+                "email": "LEONORCOUTO@CRITICALMANUFACTURING.COM",
+                "name": "Leonor Couto",
+                "username": "LeonorCouto"
               },
               "committer": {
                 "email": "3718704+joaoopereira@users.noreply.github.com",
@@ -1446,11 +1395,64 @@
                 "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "ad7e760ce1bb996bf5167ce39c2c3da8bbb6b8c7",
-              "message": "fix(help): correct v12 Help deployment and bundle fonts",
-              "timestamp": "2026-11-24T16:09:24Z",
-              "tree_id": "a8828c9bcd3778b56217b744b441f031f18be0a6",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/ad7e760ce1bb996bf5167ce39c2c3da8bbb6b8c7"
+              "id": "d3537c89c1dcfa8d8035ef64555c7f494c4f8d68",
+              "message": "fix: make NPM package download timeout configurable (Bug 167188)",
+              "timestamp": "2026-11-25T18:58:41Z",
+              "tree_id": "c49c0ac0c853ea7c33704d7c5e7bf12a17539bc3",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/d3537c89c1dcfa8d8035ef64555c7f494c4f8d68"
+            },
+            {
+              "author": {
+                "email": "LEONORCOUTO@CRITICALMANUFACTURING.COM",
+                "name": "Leonor Couto",
+                "username": "LeonorCouto"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "bb9fff953c4e9c8f9839c3bc7b8d115181f65dc6",
+              "message": "fix: report dependency metadata timeouts while preserving local fallback",
+              "timestamp": "2026-11-25T18:58:41Z",
+              "tree_id": "eb3893904f6b3daeba66b916d1667ef5f4271864",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/bb9fff953c4e9c8f9839c3bc7b8d115181f65dc6"
+            },
+            {
+              "author": {
+                "email": "joaoopereira@criticalmanufacturing.com",
+                "name": "João Octávio Pereira"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "9b052e3e3a1ed7bcfc9c6c26c3c2b0fdad00646b",
+              "message": "fix(npm): replace stale install entries safely",
+              "timestamp": "2026-12-09T11:19:08Z",
+              "tree_id": "9c67da2de929b9d2370906f35dc5cad90ed2098e",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/9b052e3e3a1ed7bcfc9c6c26c3c2b0fdad00646b"
+            },
+            {
+              "author": {
+                "email": "joaopereira@criticalmanufacturing.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "committer": {
+                "email": "3718704+joaoopereira@users.noreply.github.com",
+                "name": "João Octávio Pereira",
+                "username": "joaoopereira"
+              },
+              "distinct": false,
+              "id": "0f2ab5dde7e2858be346213aa61ec523bce7b8ae",
+              "message": "fix(npm): handle EXDEV when upgrading CLI installs\n\nRefs #937",
+              "timestamp": "2026-12-09T11:19:08Z",
+              "tree_id": "9fd6e000d558ceeb91a2dc439a5eba65c24852d9",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/0f2ab5dde7e2858be346213aa61ec523bce7b8ae"
             },
             {
               "author": {
@@ -1464,11 +1466,11 @@
                 "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "be1c37e1479aed7ed421a122fc90691ded432299",
-              "message": "chore: release 6.0.2",
-              "timestamp": "2026-11-24T16:26:13Z",
-              "tree_id": "d0b630ab6d0452fe46ee1a242d91196b51c3ea24",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/be1c37e1479aed7ed421a122fc90691ded432299"
+              "id": "8addd8587d6b3bc05afb86a0fc90e4a8a6dd58aa",
+              "message": "chore: bump to 6.1.0",
+              "timestamp": "2026-12-09T11:24:28Z",
+              "tree_id": "2685a9cd373af7c5453382f44a98ad9bfb8a6a7e",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/8addd8587d6b3bc05afb86a0fc90e4a8a6dd58aa"
             },
             {
               "author": {
@@ -1482,11 +1484,11 @@
                 "username": "joaoopereira"
               },
               "distinct": false,
-              "id": "cc6c380033f4d0e7e26ef8fd72861845c10d8b69",
-              "message": "fix(ci): accept generated Dependabot bump commits",
-              "timestamp": "2026-11-24T16:30:55Z",
-              "tree_id": "df1f792a99d6f64f11611b1ad560ec04bb736121",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/cc6c380033f4d0e7e26ef8fd72861845c10d8b69"
+              "id": "44291360ab040e573462c598eecb241b9e782a99",
+              "message": "fix(templates): resolve MES 12 MSTest dependencies\n\nResolve MSTest.TestFramework from the MES packages. Keep a direct MSTest.TestAdapter reference in the projects that need it for test discovery.",
+              "timestamp": "2026-12-09T14:47:02Z",
+              "tree_id": "ada87a9041f22ff2fe37f27326f276788b2c21f2",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/44291360ab040e573462c598eecb241b9e782a99"
             },
             {
               "author": {
@@ -1500,14 +1502,14 @@
                 "username": "web-flow"
               },
               "distinct": true,
-              "id": "386f315bd76b277e2b59cb196a0597519e181732",
-              "message": "Merge pull request #920 from criticalmanufacturing/main-release-6.0.2\n\nchore: release 6.0.2",
-              "timestamp": "2026-11-24T18:17:50Z",
-              "tree_id": "df1f792a99d6f64f11611b1ad560ec04bb736121",
-              "url": "https://github.com/criticalmanufacturing/cli/commit/386f315bd76b277e2b59cb196a0597519e181732"
+              "id": "9a5d114d402379bd6201924b7ea6aee3aeb2ae83",
+              "message": "chore: release 6.2.0",
+              "timestamp": "2026-12-10T13:04:27Z",
+              "tree_id": "ada87a9041f22ff2fe37f27326f276788b2c21f2",
+              "url": "https://github.com/criticalmanufacturing/cli/commit/9a5d114d402379bd6201924b7ea6aee3aeb2ae83"
             }
           ],
-          "compare": "https://github.com/criticalmanufacturing/cli/compare/e5c401893e66...386f315bd76b",
+          "compare": "https://github.com/criticalmanufacturing/cli/compare/386f315bd76b...9a5d114d4023",
           "created": false,
           "deleted": false,
           "forced": false,
@@ -1523,11 +1525,11 @@
               "username": "web-flow"
             },
             "distinct": true,
-            "id": "386f315bd76b277e2b59cb196a0597519e181732",
-            "message": "Merge pull request #920 from criticalmanufacturing/main-release-6.0.2\n\nchore: release 6.0.2",
-            "timestamp": "2026-11-24T18:17:50Z",
-            "tree_id": "df1f792a99d6f64f11611b1ad560ec04bb736121",
-            "url": "https://github.com/criticalmanufacturing/cli/commit/386f315bd76b277e2b59cb196a0597519e181732"
+            "id": "9a5d114d402379bd6201924b7ea6aee3aeb2ae83",
+            "message": "chore: release 6.2.0",
+            "timestamp": "2026-12-10T13:04:27Z",
+            "tree_id": "ada87a9041f22ff2fe37f27326f276788b2c21f2",
+            "url": "https://github.com/criticalmanufacturing/cli/commit/9a5d114d402379bd6201924b7ea6aee3aeb2ae83"
           },
           "organization": {
             "avatar_url": "https://avatars.githubusercontent.com/u/24794861?v=4",
@@ -1571,8 +1573,8 @@
             "downloads_url": "https://api.github.com/repos/criticalmanufacturing/cli/downloads",
             "events_url": "https://api.github.com/repos/criticalmanufacturing/cli/events",
             "fork": false,
-            "forks": 55,
-            "forks_count": 55,
+            "forks": 58,
+            "forks_count": 58,
             "forks_url": "https://api.github.com/repos/criticalmanufacturing/cli/forks",
             "full_name": "criticalmanufacturing/cli",
             "git_commits_url": "https://api.github.com/repos/criticalmanufacturing/cli/git/commits{/sha}",
@@ -1612,8 +1614,8 @@
             "name": "cli",
             "node_id": "MDEwOlJlcG9zaXRvcnkzNjAyNDgzMTc=",
             "notifications_url": "https://api.github.com/repos/criticalmanufacturing/cli/notifications{?since,all,participating}",
-            "open_issues": 64,
-            "open_issues_count": 64,
+            "open_issues": 58,
+            "open_issues_count": 58,
             "organization": "criticalmanufacturing",
             "owner": {
               "avatar_url": "https://avatars.githubusercontent.com/u/24794861?v=4",
@@ -1641,9 +1643,9 @@
             "private": false,
             "pull_request_creation_policy": "all",
             "pulls_url": "https://api.github.com/repos/criticalmanufacturing/cli/pulls{/number}",
-            "pushed_at": 1795544271,
+            "pushed_at": 1796907868,
             "releases_url": "https://api.github.com/repos/criticalmanufacturing/cli/releases{/id}",
-            "size": 59934,
+            "size": 59707,
             "ssh_url": "git@github.com:criticalmanufacturing/cli.git",
             "stargazers": 12,
             "stargazers_count": 12,
@@ -1697,36 +1699,36 @@
         "github_repository_owner": "criticalmanufacturing",
         "github_repository_owner_id": "24794861",
         "github_run_attempt": "1",
-        "github_run_id": "45457986671",
-        "github_run_number": "356",
+        "github_run_id": "48552269128",
+        "github_run_number": "376",
         "github_runner_arch": "X64",
         "github_runner_environment": "github-hosted",
         "github_runner_image_os": "ubuntu26",
-        "github_runner_image_version": "20261116.202.1",
-        "github_runner_name": "GitHub Actions 1000014333",
+        "github_runner_image_version": "20261129.15.1",
+        "github_runner_name": "GitHub Actions 1000015882",
         "github_runner_os": "Linux",
-        "github_runner_tracking_id": "github_52675d92-345f-4138-9bb2-16d0f1c2c10e",
+        "github_runner_tracking_id": "github_2cbec8e2-41c9-4bc9-b9c9-6fcf756cd1b7",
         "github_server_url": "https://github.com",
         "github_triggering_actor": "joaoopereira",
         "github_workflow": "GitHub Pages",
         "github_workflow_ref": "criticalmanufacturing/cli/.github/workflows/gh-pages.yml@refs/heads/main",
-        "github_workflow_sha": "386f315bd76b277e2b59cb196a0597519e181732",
+        "github_workflow_sha": "9a5d114d402379bd6201924b7ea6aee3aeb2ae83",
         "targetPlatform": "linux/amd64"
       }
     },
     "runDetails": {
       "builder": {
-        "id": "https://github.com/criticalmanufacturing/cli/actions/runs/45457986671/attempts/1"
+        "id": "https://github.com/criticalmanufacturing/cli/actions/runs/48552269128/attempts/1"
       },
       "metadata": {
-        "invocationId": "bh2ienhxtmne0vlcukbxvdmaz",
-        "startedOn": "2026-11-24T18:18:10.864071096Z",
-        "finishedOn": "2026-11-24T18:18:25.047101854Z",
+        "invocationId": "2hucn2v6uqjx1509uvaadoqpf",
+        "startedOn": "2026-12-10T13:04:49.651880232Z",
+        "finishedOn": "2026-12-10T13:05:00.449500406Z",
         "buildkit_metadata": {
           "vcs": {
             "localdir:context": "docs",
             "localdir:dockerfile": "docs",
-            "revision": "386f315bd76b277e2b59cb196a0597519e181732",
+            "revision": "9a5d114d402379bd6201924b7ea6aee3aeb2ae83",
             "source": "https://github.com/criticalmanufacturing/cli"
           },
           "source": {
@@ -1894,14 +1896,14 @@
                   }
                 ],
                 "digestMapping": {
-                  "sha256:76ad0fa1bb664070419ab003c27d20cc422b009a3bebd288f6febd0625249d81": "step0",
-                  "sha256:c45890dd1fc030554d8847cd0b0b878515aeac831d1955ef83b67750012e73f8": "step1"
+                  "sha256:a84fe50f4436d879d4a05481af6eceb079ae610b7481157bd4585cf4d46fb797": "step0",
+                  "sha256:e85fb13fa9a21c8426c1ac4fa7e8b49160f7ebf82987ee1f6834df67f368e281": "step1"
                 }
               }
             ]
           },
           "layers": {
-            "step0:0": [
+            "step1:0": [
               [
                 {
                   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
@@ -1922,6 +1924,128 @@
                   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
                   "digest": "sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
                   "size": 248
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:7bfe88d0b773794b93dbe7e9f886b16a2ecefc029a32b10513bcdf6f2c1ad878",
+                  "size": 94
+                }
+              ]
+            ],
+            "step3:0": [
+              [
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+                  "size": 29842182
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+                  "size": 1290241
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+                  "size": 11924013
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+                  "size": 248
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:7bfe88d0b773794b93dbe7e9f886b16a2ecefc029a32b10513bcdf6f2c1ad878",
+                  "size": 94
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:c12d33cb5ca05317420bf6da1b601efcbef17bcb0f7496238e32c4aeddea5638",
+                  "size": 218
+                }
+              ]
+            ],
+            "step4:0": [
+              [
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+                  "size": 29842182
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+                  "size": 1290241
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+                  "size": 11924013
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+                  "size": 248
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:7bfe88d0b773794b93dbe7e9f886b16a2ecefc029a32b10513bcdf6f2c1ad878",
+                  "size": 94
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:c12d33cb5ca05317420bf6da1b601efcbef17bcb0f7496238e32c4aeddea5638",
+                  "size": 218
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:4be39ce711ef7188c060f0d87d3d11af5ca26ad21166178229f18021046a92c8",
+                  "size": 31356222
+                }
+              ]
+            ],
+            "step5:0": [
+              [
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+                  "size": 29842182
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+                  "size": 1290241
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+                  "size": 11924013
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+                  "size": 248
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:7bfe88d0b773794b93dbe7e9f886b16a2ecefc029a32b10513bcdf6f2c1ad878",
+                  "size": 94
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:c12d33cb5ca05317420bf6da1b601efcbef17bcb0f7496238e32c4aeddea5638",
+                  "size": 218
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:4be39ce711ef7188c060f0d87d3d11af5ca26ad21166178229f18021046a92c8",
+                  "size": 31356222
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:85803c52eceff149a30ccf2d240ae1c44e5f90a626f72f2d1e542c36eded02d0",
+                  "size": 745
                 }
               ]
             ]
