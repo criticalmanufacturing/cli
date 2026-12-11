@@ -74,6 +74,16 @@ describe('CLI installation on disk', () => {
         ({ install, uninstall } = require(path.join(packagePath, 'postinstall.js')));
     }
 
+    function simulateOverlayFs() {
+        const rename = fs.renameSync;
+        jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+            if (from === installPath) {
+                throw Object.assign(new Error('cross-device link not permitted'), { code: 'EXDEV' });
+            }
+            return rename(from, to);
+        });
+    }
+
     test.each([
         ['linux', 'linux', 'cmf'],
         ['darwin', 'osx', 'cmf'],
@@ -118,6 +128,78 @@ describe('CLI installation on disk', () => {
 
         expect(callback).toHaveBeenCalledWith(failure);
         expectPreviousInstallation();
+        expectNoStagingDirectories();
+    });
+
+    test('replaces a stale non-directory install entry', async () => {
+        fs.rmSync(installPath, { recursive: true });
+        writeFile(installPath, 'stale launcher');
+        loadInstaller();
+        const callback = jest.fn();
+
+        await install(callback);
+
+        expect(callback).toHaveBeenCalledWith(null);
+        expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
+        expectNoStagingDirectories();
+    });
+
+    test('upgrades an OverlayFS install when renaming the existing directory returns EXDEV', async () => {
+        loadInstaller();
+        simulateOverlayFs();
+        const installInode = fs.statSync(installPath, { bigint: true }).ino;
+        const callback = jest.fn();
+
+        await install(callback);
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(null);
+        expect(fs.statSync(installPath, { bigint: true }).ino).toBe(installInode);
+        expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
+        expect(fs.statSync(path.join(installPath, 'cmf')).mode & 0o111).toBe(0o111);
+        const templatePath = path.join(installPath, 'resources/template_feed/init');
+        expect(fs.existsSync(path.join(templatePath, '.project-config-v2.json'))).toBe(true);
+        expect(fs.existsSync(path.join(templatePath, '.project-config.json'))).toBe(false);
+        expect(fs.existsSync(path.join(installPath, 'obsolete.dll'))).toBe(false);
+        expectNoStagingDirectories();
+    });
+
+    test('restores the previous installation if copying the EXDEV replacement fails', async () => {
+        loadInstaller();
+        simulateOverlayFs();
+        const failure = new Error('copy failed');
+        const copy = fs.cpSync;
+        jest.spyOn(fs, 'cpSync').mockImplementation((from, to, options) => {
+            if (path.basename(from) === 'next' && to === installPath) {
+                writeFile(path.join(installPath, 'partial.dll'), 'partial replacement');
+                throw failure;
+            }
+            return copy(from, to, options);
+        });
+        const callback = jest.fn();
+
+        await install(callback);
+
+        expect(callback).toHaveBeenCalledWith(failure);
+        expectPreviousInstallation();
+        expect(fs.existsSync(path.join(installPath, 'partial.dll'))).toBe(false);
+        expectNoStagingDirectories();
+    });
+
+    test('backs up an install entry created while staging', async () => {
+        fs.rmSync(installPath, { recursive: true });
+        loadInstaller();
+        const copy = fs.cpSync;
+        jest.spyOn(fs, 'cpSync').mockImplementationOnce((...args) => {
+            copy(...args);
+            writeFile(path.join(installPath, 'cmf'), 'competing binary');
+        });
+        const callback = jest.fn();
+
+        await install(callback);
+
+        expect(callback).toHaveBeenCalledWith(null);
+        expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
         expectNoStagingDirectories();
     });
 
