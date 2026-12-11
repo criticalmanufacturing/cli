@@ -1,4 +1,5 @@
 using Cmf.CLI.Core.Constants;
+using Cmf.CLI.Core;
 using Cmf.CLI.Core.Enums;
 using Cmf.CLI.Utilities;
 using System;
@@ -35,18 +36,11 @@ namespace Cmf.CLI.Core.Repository.Credentials
 
                     try
                     {
-                        var process = Process.Start(new ProcessStartInfo("docker", ["login", basicCred.Repository, "-u", basicCred.Username, "--password-stdin"])
+                        var exitCode = RunDockerLogin(basicCred);
+                        dockerWasFound = true;
+                        if (exitCode != 0)
                         {
-                            RedirectStandardInput = true,
-                        });
-
-                        if (process != null)
-                        {
-                            dockerWasFound = true;
-
-                            process.StandardInput.WriteLine(basicCred.Password);
-                            process.StandardInput.Close();
-                            process.WaitForExit();
+                            throw new CliException(string.Format(CoreMessages.DockerLoginFailed, exitCode));
                         }
                     }
                     catch (Win32Exception ex)
@@ -69,6 +63,19 @@ namespace Cmf.CLI.Core.Repository.Credentials
             }
 
             return Task.CompletedTask;
+        }
+
+        protected virtual int RunDockerLogin(BasicCredential credential)
+        {
+            using var process = Process.Start(new ProcessStartInfo("docker", ["login", credential.Repository, "-u", credential.Username, "--password-stdin"])
+            {
+                RedirectStandardInput = true,
+            }) ?? throw new CliException(CoreMessages.DockerLoginStartFailed);
+
+            process.StandardInput.WriteLine(credential.Password);
+            process.StandardInput.Close();
+            process.WaitForExit();
+            return process.ExitCode;
         }
 
         public string GetEnvironmentVariablePrefix(string repository)
