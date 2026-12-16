@@ -80,6 +80,40 @@ public class Repositories
         x.Should().BeSameAs(y, "because the repository client should return the same instance for several requests for the same URI");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConfiguredLocalRepositoryFindsPackedPackage(bool useFileUri)
+    {
+        const string packageId = "Cmf.Example.Package";
+        const string version = "1.2.3";
+        var repositoryPath = MockUnixSupport.Path("c:/mount/CI Packages/development");
+        var archivePath = $"{repositoryPath}/{packageId}.{version}.zip";
+        var fileSystem = new MockFileSystem();
+        using var archive = new DFPackageBuilder();
+        fileSystem.AddFile(archivePath, archive.CreateManifest(packageId, version).ToMockFileData());
+        fileSystem.AddFile($"{archivePath}.sha256", new MockFileData("checksum"));
+
+        var repositoryValue = useFileUri ? new Uri(repositoryPath).AbsoluteUri : repositoryPath;
+        var config = JsonConvert.DeserializeObject<RepositoriesConfig>(JsonConvert.SerializeObject(new
+        {
+            CIRepository = repositoryValue
+        }));
+        var client = new RepositoryLocator().GetRepositoryClient(config.CIRepository, fileSystem);
+
+        var package = await client.Find(packageId, version);
+
+        package.Should().NotBeNull();
+        package.PackageId.Should().Be(packageId);
+        package.Version.Should().Be(version);
+        package.Client.Should().BeOfType<ArchiveRepositoryClient>();
+        package.Client.RepositoryRoot.Should().Be(client.RepositoryRoot);
+        var packageFile = await package.Client.Get(package, fileSystem.DirectoryInfo.New(repositoryPath));
+        packageFile.FullName.Should().Be(fileSystem.Path.GetFullPath(archivePath));
+        (await client.Find(packageId, "1.2")).Should().BeNull();
+        (await client.Find(null, null)).Should().BeNull();
+    }
+
     [Fact]
     public async Task LocalRepositoryClient_Get()
     {

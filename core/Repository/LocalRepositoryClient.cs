@@ -21,8 +21,7 @@ public class LocalRepositoryClient : IRepositoryClient
     
     public LocalRepositoryClient(string rootPath, IFileSystem fileSystem)
     {
-        // remove file handler
-        rootPath = new Uri(rootPath).AbsolutePath;
+        rootPath = new Uri(rootPath).LocalPath;
         Log.Debug("Creating LocalRepositoryClient for path " + rootPath);
         var checkFile = fileSystem.FileInfo.New(rootPath);
         if (checkFile.Exists)
@@ -38,12 +37,32 @@ public class LocalRepositoryClient : IRepositoryClient
     
     public async Task<CmfPackageV1> Find(string packageId, string version)
     {
-        return (await this.List()).FirstOrDefault(p =>
+        var sourcePackage = (await this.List()).FirstOrDefault(p =>
         {
             var idMatch = string.IsNullOrEmpty(packageId) || p.PackageId == packageId;
             var versionMatch = string.IsNullOrEmpty(version) || p.Version == version;
             return idMatch && versionMatch;
         });
+
+        if (sourcePackage != null || this.file != null || string.IsNullOrEmpty(packageId) || string.IsNullOrEmpty(version))
+        {
+            return sourcePackage;
+        }
+
+        var zipName = $"{packageId}.{version}.zip";
+        var tgzName = $"{packageId}.{version}.tgz";
+        var archives = this.root.EnumerateFiles().Where(f => f.Name == zipName || f.Name == tgzName);
+        foreach (var archive in archives)
+        {
+            var archiveClient = new ArchiveRepositoryClient(archive.FullName, archive.FileSystem);
+            var packedPackage = await archiveClient.Find(packageId, version);
+            if (packedPackage?.PackageId == packageId && packedPackage.Version == version)
+            {
+                return packedPackage;
+            }
+        }
+
+        return null;
     }
 
     public Task<CmfPackageV1Collection> List()
