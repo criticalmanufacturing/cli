@@ -23,8 +23,7 @@
   <ItemGroup>
     <PackageReference Include="Cmf.LightBusinessObjects" Version="<%= $CLI_PARAM_TestScenariosNugetVersion %>" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="16.9.4" />
-    <PackageReference Include="MSTest.TestAdapter" Version="4.3.3" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.3.3" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.4.1" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Cmf.Dev.Mes.TestScenarios" Version="<%= $CLI_PARAM_TestScenariosNugetVersion %>" />

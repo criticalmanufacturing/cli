@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [6.1.0](https://github.com/criticalmanufacturing/cli/compare/6.0.2...6.1.0) (2026-12-09)
+
+### Features
+
+* refactor IoT workflow migrations- [#772](https://github.com/criticalmanufacturing/cli/issues/772) ([#891](https://github.com/criticalmanufacturing/cli/issues/891)) ([544145d](https://github.com/criticalmanufacturing/cli/commit/544145daee3cfb52ae43b0a97b86d099dc387705))
+
+### Bug Fixes
+
+* add null-check to ExecutionContext ProjectConfig ([6564275](https://github.com/criticalmanufacturing/cli/commit/6564275e32e3279004e0c628dcb04d883921ca07))
+* **cli:** restore -v alias for --version ([e0991ab](https://github.com/criticalmanufacturing/cli/commit/e0991abd669a430b0abd3489b79d5a76cb78ec99))
+* make NPM package download timeout configurable (Bug 167188) ([d3537c8](https://github.com/criticalmanufacturing/cli/commit/d3537c89c1dcfa8d8035ef64555c7f494c4f8d68))
+* **new:** configure Angular allowed hosts for MES 12 apps ([d56b86a](https://github.com/criticalmanufacturing/cli/commit/d56b86a15ccf1e78f2be18d29a9d07408aa697bb))
+* **new:** handle self-closing base href in HTML apps ([776a158](https://github.com/criticalmanufacturing/cli/commit/776a158be220cf5b895b9c640272330953823575))
+* **new:** include application version assembly by default for App repositories ([754129f](https://github.com/criticalmanufacturing/cli/commit/754129f706cf00642a89c2db83517bd372b66767))
+* **npm:** handle EXDEV when upgrading CLI installs ([0f2ab5d](https://github.com/criticalmanufacturing/cli/commit/0f2ab5dde7e2858be346213aa61ec523bce7b8ae)), references [#937](https://github.com/criticalmanufacturing/cli/issues/937)
+* **npm:** replace stale install entries safely ([9b052e3](https://github.com/criticalmanufacturing/cli/commit/9b052e3e3a1ed7bcfc9c6c26c3c2b0fdad00646b))
+* report dependency metadata timeouts while preserving local fallback ([bb9fff9](https://github.com/criticalmanufacturing/cli/commit/bb9fff953c4e9c8f9839c3bc7b8d115181f65dc6))
+
 ## [6.0.2](https://github.com/criticalmanufacturing/cli/compare/6.0.1...6.0.2) (2026-11-24)
 
 ### Features
