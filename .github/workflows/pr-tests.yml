@@ -37,8 +37,8 @@ jobs:
       checks: write
       pull-requests: write
     env:
-      LOW_THRESHOLD: 17
-      HIGH_THRESHOLD: 70
+      LOW_THRESHOLD: 80
+      HIGH_THRESHOLD: 85
       REPORTING_ALLOWED: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +97,8 @@ jobs:
             echo "Detailed test report publication is skipped for forked pull requests because the workflow token cannot create check runs." >> $GITHUB_STEP_SUMMARY
           fi
       - name: Run npm package tests
-        run: cd npm && npm install --ignore-scripts && npm test
+        working-directory: npm
+        run: npm ci --ignore-scripts && npm run test:coverage -- --runInBand
       - name: Merge Coverage Reports
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
@@ -132,3 +133,11 @@ jobs:
             echo "Coverage threshold not met. Top-level line coverage is $(echo "$LINE_RATE * 100" | bc)% which is below the required ${{ env.LOW_THRESHOLD }}%"
             exit 1
           fi
+      - name: Upload code coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-code-coverage
+          path: |
+            TestResults/MergedCoverage/Cobertura.xml
+            npm/coverage/lcov.info

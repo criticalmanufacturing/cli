@@ -133,6 +133,15 @@ namespace Cmf.CLI.Core {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Retrying package {0}@{1} (attempt {2}/{3}) in {4} seconds: {5}.
+        /// </summary>
+        public static string PackageDownloadRetry {
+            get {
+                return ResourceManager.GetString("PackageDownloadRetry", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS must be a whole number of seconds between 1 and 900; received '{0}'.
         /// </summary>
         public static string InvalidPackageDownloadTimeout {

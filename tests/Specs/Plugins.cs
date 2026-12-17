@@ -17,6 +17,7 @@ using Cmf.CLI.Core;
 using Cmf.CLI.Core.Constants;
 using Cmf.CLI.Core.Interfaces;
 using Cmf.CLI.Core.Objects;
+using Cmf.CLI.Core.Repository.Credentials;
 using Cmf.CLI.Utilities;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,14 +31,25 @@ namespace tests.Specs;
 
 public class Plugins : IDisposable
 {
+    private readonly ServiceProvider originalServiceProvider = ExecutionContext.ServiceProvider;
+    private readonly Mock<IRepositoryAuthStore> repositoryAuthStore = new();
     private readonly LogLevel originalLevel = Log.Level;
     private readonly Spectre.Console.IAnsiConsole originalConsole = Log.AnsiConsole;
     private readonly string originalLogLevelVariable = Environment.GetEnvironmentVariable("cmf_cli_loglevel");
     private readonly string originalSystemDebugVariable = Environment.GetEnvironmentVariable("SYSTEM_DEBUG");
     private readonly List<string> tempDirectories = new();
 
+    public Plugins()
+    {
+        repositoryAuthStore.Setup(store => store.Load()).ReturnsAsync(new CmfAuthFile());
+        ExecutionContext.ServiceProvider = new ServiceCollection()
+            .AddSingleton(repositoryAuthStore.Object)
+            .BuildServiceProvider();
+    }
+
     public void Dispose()
     {
+        ExecutionContext.ServiceProvider = originalServiceProvider;
         Log.Level = originalLevel;
         Log.AnsiConsole = originalConsole;
         Environment.SetEnvironmentVariable("cmf_cli_loglevel", originalLogLevelVariable);
@@ -453,6 +465,36 @@ public class Plugins : IDisposable
     {
         Environment.SetEnvironmentVariable("cmf_cli_loglevel", null);
         Environment.SetEnvironmentVariable("SYSTEM_DEBUG", null);
+    }
+
+    [Fact]
+    public void PluginCommand_PassesPortalTokenToPluginProcess()
+    {
+        var authFile = new CmfAuthFile();
+        var credential = new BearerCredential { Token = "stored-portal-token" };
+        repositoryAuthStore.Setup(store => store.Load()).ReturnsAsync(authFile);
+        repositoryAuthStore.Setup(store => store.GetCredentialsFor(
+            RepositoryCredentialsType.Portal, authFile, CmfAuthConstants.PortalRepository, false))
+            .Returns(credential);
+        var fileSystem = new System.IO.Abstractions.FileSystem();
+        var dir = fileSystem.Directory.CreateTempSubdirectory("cmf-plugin-auth-tests").FullName;
+        tempDirectories.Add(dir);
+        var windows = OperatingSystem.IsWindows();
+        var path = fileSystem.Path.Combine(dir, windows ? "cmf-token.cmd" : "cmf-token");
+        var script = windows
+            ? $"@echo off\r\nif \"%CM_PORTAL_TOKEN%\"==\"{credential.Token}\" (echo present) else (echo absent)\r\n"
+            : $"#!/bin/sh\nif [ \"$CM_PORTAL_TOKEN\" = '{credential.Token}' ]; then echo present; else echo absent; fi\n";
+        fileSystem.File.WriteAllText(path, script);
+        if (!windows)
+        {
+            fileSystem.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        var plugin = new PluginCommand("token", path) { InheritConsoleOutput = false };
+
+        var output = CaptureConsoleOutput(() => plugin.Execute([]));
+
+        output.Should().Be("present");
     }
 
     /// <summary>

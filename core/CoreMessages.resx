@@ -63,6 +63,10 @@
     <value>Download of package {0}@{1} timed out after {2} seconds.</value>
     <comment>0 - Package name; 1 - Package version; 2 - Effective timeout in seconds</comment>
   </data>
+  <data name="PackageDownloadRetry" xml:space="preserve">
+    <value>Retrying package {0}@{1} (attempt {2}/{3}) in {4} seconds: {5}</value>
+    <comment>0 - Package name; 1 - Package version; 2 - Next attempt; 3 - Maximum attempts; 4 - Delay in seconds; 5 - Underlying error</comment>
+  </data>
   <data name="InvalidPackageDownloadTimeout" xml:space="preserve">
     <value>CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS must be a whole number of seconds between 1 and 900 and received '{0}'.</value>
     <comment>0 - Configured timeout value</comment>

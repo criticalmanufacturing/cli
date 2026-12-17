@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 "use strict";
 
 const path = require('path');
@@ -7,42 +5,40 @@ const fs = require('fs');
 const axios = require('axios');
 const AdmZip = require('adm-zip');
 const tmp = require('tmp');
+const rimraf = require('rimraf');
+const proxyFromEnv = require('proxy-from-env');
+const { install, uninstall, runCommand } = require('./postinstall');
 
-// Mock all dependencies before requiring the module
 jest.mock('axios');
 jest.mock('adm-zip');
 jest.mock('tmp');
 jest.mock('mkdirp');
-jest.mock('rimraf');
+jest.mock('rimraf', () => ({ sync: jest.fn() }));
 jest.mock('proxy-from-env');
 jest.mock('http-proxy-agent');
 jest.mock('https-proxy-agent');
 jest.mock('fs');
 
-const { mkdirp: mockMkdirp } = require('mkdirp');
-const mockRimraf = require('rimraf');
-const mockProxyFromEnv = require('proxy-from-env');
-
-describe('postinstall.js', () => {
-    let originalPlatform;
-    let originalArch;
+describe('postinstall', () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+    const arch = Object.getOwnPropertyDescriptor(process, 'arch');
+    const extractAllTo = jest.fn();
+    const callback = jest.fn();
+    const archive = Buffer.from('archive');
+    const urls = [
+        'https://github.com/criticalmanufacturing/cli/releases/download/5.7.0/cmf-cli.linux-x64.zip',
+        'https://criticalmanufacturing.io/repository/tools/cmf-cli.linux-x64-5.7.0.zip',
+        'https://criticalmanufacturing.io/repository/tools/cmf-cli.linux-x64.zip',
+        'https://repository.criticalmanufacturing.com.cn/repository/tools/cmf-cli.linux-x64-5.7.0.zip',
+        'https://repository.criticalmanufacturing.com.cn/repository/tools/cmf-cli.linux-x64.zip'
+    ];
 
     beforeEach(() => {
-        // Store original values
-        originalPlatform = process.platform;
-        originalArch = process.arch;
-
-        // Reset all mocks
-        jest.clearAllMocks();
-
-        // Setup default mock implementations
-        mockMkdirp.mockResolvedValue(undefined);
-        mockRimraf.sync = jest.fn();
-        mockProxyFromEnv.getProxyForUrl = jest.fn().mockReturnValue(null);
-        
-        fs.existsSync = jest.fn().mockReturnValue(false);
-        fs.writeFileSync = jest.fn();
-        fs.readFileSync = jest.fn().mockReturnValue(JSON.stringify({
+        jest.resetAllMocks();
+        jest.spyOn(console, 'info').mockImplementation(() => {});
+        Object.defineProperty(process, 'platform', { value: 'linux' });
+        Object.defineProperty(process, 'arch', { value: 'x64' });
+        fs.readFileSync.mockReturnValue(JSON.stringify({
             version: '5.7.0',
             goBinary: {
                 name: 'cmf',
@@ -50,322 +46,198 @@ describe('postinstall.js', () => {
                 url: 'https://github.com/criticalmanufacturing/cli/releases/download/{{version}}/cmf-cli.{{platform}}-{{arch}}.zip'
             }
         }));
-
-        tmp.tmpNameSync = jest.fn().mockReturnValue('/tmp/mock-file.zip');
+        // Only the package manifest and the staged binary exist before promotion.
+        fs.existsSync.mockImplementation(file => file.endsWith('package.json') || file.startsWith(path.normalize('/stage')));
+        fs.mkdtempSync.mockReturnValue('/stage');
+        fs.statSync.mockReturnValue({ mode: 0o644 });
+        tmp.tmpNameSync.mockReturnValue('/tmp/archive.zip');
+        AdmZip.mockImplementation(() => ({ extractAllTo }));
+        axios.mockResolvedValue({ data: archive });
     });
 
     afterEach(() => {
-        // Restore original values
-        Object.defineProperty(process, 'platform', {
-            value: originalPlatform
-        });
-        Object.defineProperty(process, 'arch', {
-            value: originalArch
-        });
+        jest.restoreAllMocks();
+        Object.defineProperty(process, 'platform', platform);
+        Object.defineProperty(process, 'arch', arch);
     });
 
-    describe('downloadAndExtract', () => {
-        beforeEach(() => {
-            // Need to require after mocks are set up
-            jest.resetModules();
-        });
+    test.each([0, 1, 2, 3, 4])('stops at the first successful archive after %i failures', async failures => {
+        for (let i = 0; i < failures; i++) {
+            axios.mockRejectedValueOnce(new Error('Unavailable'));
+        }
+        await install(callback);
 
-        test('should successfully download and extract from primary URL', async () => {
-            // Mock axios response
-            const mockZipData = Buffer.from('mock-zip-data');
-            axios.mockResolvedValue({
-                data: mockZipData
-            });
-
-            // Mock AdmZip
-            const mockExtractAllTo = jest.fn();
-            AdmZip.mockImplementation(() => ({
-                extractAllTo: mockExtractAllTo
-            }));
-
-            // Dynamically import the function after mocks are set
-            const { downloadAndExtract } = createDownloadAndExtractFunction();
-
-            const testUrl = 'https://github.com/test/cmf-cli.linux-x64.zip';
-            const testDest = '/test/dest';
-
-            await downloadAndExtract(testUrl, testDest);
-
-            expect(axios).toHaveBeenCalledWith(expect.objectContaining({
-                url: testUrl,
-                method: 'GET',
-                responseType: 'arraybuffer'
-            }));
-            expect(fs.writeFileSync).toHaveBeenCalledWith('/tmp/mock-file.zip', mockZipData);
-            expect(mockExtractAllTo).toHaveBeenCalledWith(testDest);
-            expect(mockRimraf.sync).toHaveBeenCalledWith('/tmp/mock-file.zip');
-        });
-
-        test('should handle proxy configuration', async () => {
-            const mockProxy = 'http://proxy.example.com:8080';
-            
-            // Create a fresh mock for this test
-            jest.isolateModules(() => {
-                jest.doMock('proxy-from-env', () => ({
-                    getProxyForUrl: jest.fn().mockReturnValue(mockProxy)
-                }));
-            });
-
-            axios.mockResolvedValue({ data: Buffer.from('mock-data') });
-            AdmZip.mockImplementation(() => ({
-                extractAllTo: jest.fn()
-            }));
-
-            const { downloadAndExtract } = createDownloadAndExtractFunction();
-
-            await downloadAndExtract('https://test.com/file.zip', '/dest');
-
-            // Verify axios was called with proxy configuration
-            expect(axios).toHaveBeenCalledWith(expect.objectContaining({
-                proxy: false,
-                responseType: 'arraybuffer'
-            }));
-        });
-
-        test('should throw error on download failure', async () => {
-            axios.mockRejectedValue(new Error('Network error'));
-
-            const { downloadAndExtract } = createDownloadAndExtractFunction();
-
-            await expect(downloadAndExtract('https://test.com/file.zip', '/dest'))
-                .rejects.toThrow('Network error');
-        });
+        expect(axios.mock.calls.map(([request]) => request.url)).toEqual(urls.slice(0, failures + 1));
+        expect(fs.writeFileSync).toHaveBeenCalledWith('/tmp/archive.zip', archive);
+        expect(extractAllTo).toHaveBeenCalledWith(path.join(__dirname, 'dist', 'linux-x64'));
+        expect(rimraf.sync).toHaveBeenCalledWith('/tmp/archive.zip');
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(null);
     });
 
-    describe('install with fallback repositories', () => {
-        beforeEach(() => {
-            jest.resetModules();
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true
-            });
-            Object.defineProperty(process, 'arch', {
-                value: 'x64',
-                writable: true
-            });
-        });
+    test.each([['win32', 'win'], ['linux', 'linux'], ['darwin', 'osx']])(
+        'selects the release and executable for %s', async (os, rid) => {
+            Object.defineProperty(process, 'platform', { value: os });
+            await install(callback);
 
-        test('should try primary URL first and succeed', async () => {
-            axios.mockResolvedValueOnce({ data: Buffer.from('mock-data') });
-            AdmZip.mockImplementation(() => ({
-                extractAllTo: jest.fn()
-            }));
-
-            // Mock parsePackageJson to return valid config
-            const mockInstall = createMockInstallFunction();
-
-            const callback = jest.fn();
-            await mockInstall(callback);
-
-            expect(axios).toHaveBeenCalledTimes(1);
             expect(axios).toHaveBeenCalledWith(expect.objectContaining({
-                url: expect.stringContaining('github.com')
+                url: urls[0].replace('linux', rid), method: 'GET', responseType: 'arraybuffer'
             }));
+            expect(fs.existsSync).toHaveBeenCalledWith(path.join('/stage', 'next', os === 'win32' ? 'cmf.exe' : 'cmf'));
+            expect(fs.chmodSync).toHaveBeenCalledTimes(os === 'win32' ? 0 : 1);
+            expect(callback).toHaveBeenCalledWith(null);
+        }
+    );
+
+    test('uses explicit proxy agents without axios proxy detection', async () => {
+        proxyFromEnv.getProxyForUrl.mockReturnValue('http://proxy.example.com:8080');
+        await install(callback);
+        expect(axios).toHaveBeenCalledWith(expect.objectContaining({
+            proxy: false, httpAgent: expect.anything(), httpsAgent: expect.anything()
+        }));
+        expect(callback).toHaveBeenCalledWith(null);
+    });
+
+    test('reports exhaustion without replacing the installed version', async () => {
+        axios.mockRejectedValue(new Error('Network unavailable'));
+        await install(callback);
+        expect(axios.mock.calls.map(([request]) => request.url)).toEqual(urls);
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(expect.stringContaining('Could not install version 5.7.0'));
+        expect(fs.renameSync).not.toHaveBeenCalled();
+    });
+
+    test('replaces contents in place when OverlayFS refuses a directory rename', async () => {
+        fs.renameSync.mockImplementationOnce(() => {
+            throw Object.assign(new Error('Cross-device link'), { code: 'EXDEV' });
         });
+        fs.lstatSync.mockReturnValue({ isDirectory: () => true });
+        fs.readdirSync.mockReturnValue(['obsolete.dll']);
 
-        test('should fallback to criticalmanufacturing.io on primary failure', async () => {
-            // First call (GitHub) fails
-            axios.mockRejectedValueOnce(new Error('GitHub unavailable'));
-            // Second call (criticalmanufacturing.io versioned) succeeds
-            axios.mockResolvedValueOnce({ data: Buffer.from('mock-data') });
+        await install(callback);
 
-            AdmZip.mockImplementation(() => ({
-                extractAllTo: jest.fn()
+        const destination = path.resolve(__dirname, '../..', '.bin', 'cmf-cli');
+        expect(fs.cpSync).toHaveBeenCalledWith(destination, path.join('/stage', 'previous'),
+            expect.objectContaining({ recursive: true }));
+        expect(fs.rmSync).toHaveBeenCalledWith(path.join(destination, 'obsolete.dll'),
+            expect.objectContaining({ recursive: true }));
+        expect(fs.cpSync).toHaveBeenCalledWith(path.join('/stage', 'next'), destination,
+            expect.objectContaining({ verbatimSymlinks: true }));
+        expect(callback).toHaveBeenCalledWith(null);
+    });
+
+    test('rejects incomplete archives before moving the old installation', async () => {
+        fs.existsSync.mockImplementation(file => file.endsWith('package.json'));
+        await install(callback);
+        expect(callback).toHaveBeenCalledWith(expect.objectContaining({
+            message: expect.stringContaining('does not contain the binary')
+        }));
+        expect(fs.renameSync).not.toHaveBeenCalled();
+        expect(rimraf.sync).toHaveBeenCalledWith('/stage');
+    });
+
+    test('preserves the backup when both activation and rollback fail', async () => {
+        fs.renameSync.mockImplementationOnce(() => {})
+            .mockImplementationOnce(() => { throw new Error('Activation failed'); })
+            .mockImplementationOnce(() => { throw new Error('Restore failed'); });
+        await install(callback);
+        expect(callback).toHaveBeenCalledWith(expect.objectContaining({
+            message: expect.stringMatching(/Activation failed.*previous.*Restore failed/)
+        }));
+        expect(rimraf.sync).not.toHaveBeenCalledWith('/stage');
+    });
+
+    test('dispatches the uninstall command and exits successfully', async () => {
+        await runCommand(['node', 'postinstall.js', 'uninstall'], callback);
+        expect(rimraf.sync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(0);
+    });
+
+    test('reports install failure and exits with status one', async () => {
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        axios.mockRejectedValue(new Error('Offline'));
+        await runCommand(['node', 'postinstall.js', 'install'], callback);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining('Could not install version'));
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(1);
+    });
+
+    test.each(['upgrade', 'toString'])('rejects unsupported action %s', async action => {
+        const message = jest.spyOn(console, 'log').mockImplementation(() => {});
+        await runCommand(['node', 'postinstall.js', action], callback);
+        expect(message).toHaveBeenCalledWith(expect.stringContaining('Invalid command'));
+        expect(callback).toHaveBeenCalledWith(1);
+        expect(rimraf.sync).not.toHaveBeenCalled();
+    });
+
+    test('does nothing without an action', async () => {
+        await runCommand(['node', 'postinstall.js'], callback);
+        expect(callback).not.toHaveBeenCalled();
+        expect(rimraf.sync).not.toHaveBeenCalled();
+    });
+
+
+    test('rejects unsupported Node versions before accessing the filesystem', async () => {
+        const original = Object.getOwnPropertyDescriptor(process.versions, 'node');
+        try {
+            Object.defineProperty(process.versions, 'node', { value: '16.20.2' });
+            await install(callback);
+            expect(callback).toHaveBeenCalledWith(expect.objectContaining({
+                message: expect.stringContaining('requires Node.js 18')
             }));
+            expect(fs.readFileSync).not.toHaveBeenCalled();
+            expect(axios).not.toHaveBeenCalled();
+        } finally {
+            Object.defineProperty(process.versions, 'node', original);
+        }
+    });
 
-            const mockInstall = createMockInstallFunction();
-            const callback = jest.fn();
-
-            await mockInstall(callback);
-
-            expect(axios).toHaveBeenCalledTimes(2);
-            expect(axios).toHaveBeenNthCalledWith(1, expect.objectContaining({
-                url: expect.stringContaining('github.com')
-            }));
-            expect(axios).toHaveBeenNthCalledWith(2, expect.objectContaining({
-                url: expect.stringContaining('criticalmanufacturing.io')
-            }));
-            expect(axios).toHaveBeenNthCalledWith(2, expect.objectContaining({
-                url: expect.stringContaining('5.7.0')
-            }));
+    test('activates the staged binary when there is no previous version', async () => {
+        fs.renameSync.mockImplementationOnce(() => {
+            throw Object.assign(new Error('Missing destination'), { code: 'ENOENT' });
         });
+        await install(callback);
+        expect(fs.renameSync).toHaveBeenLastCalledWith(path.join('/stage', 'next'),
+            path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(callback).toHaveBeenCalledWith(null);
+    });
 
-        test('should fallback to criticalmanufacturing.com.cn on secondary failure', async () => {
-            // First call (GitHub) fails
-            axios.mockRejectedValueOnce(new Error('GitHub unavailable'));
-            // Second call (criticalmanufacturing.io versioned) fails
-            axios.mockRejectedValueOnce(new Error('IO unavailable'));
-            // Third call (criticalmanufacturing.io legacy) fails
-            axios.mockRejectedValueOnce(new Error('IO legacy unavailable'));
-            // Fourth call (criticalmanufacturing.com.cn versioned) succeeds
-            axios.mockResolvedValueOnce({ data: Buffer.from('mock-data') });
+    test('does not replace an inaccessible destination', async () => {
+        const denied = Object.assign(new Error('Permission denied'), { code: 'EACCES' });
+        fs.renameSync.mockImplementationOnce(() => { throw denied; });
+        await install(callback);
+        expect(callback).toHaveBeenCalledWith(denied);
+        expect(fs.renameSync).toHaveBeenCalledTimes(1);
+        expect(rimraf.sync).toHaveBeenCalledWith('/stage');
+    });
 
-            AdmZip.mockImplementation(() => ({
-                extractAllTo: jest.fn()
-            }));
-
-            const mockInstall = createMockInstallFunction();
-            const callback = jest.fn();
-
-            await mockInstall(callback);
-
-            expect(axios).toHaveBeenCalledTimes(4);
-            expect(axios).toHaveBeenNthCalledWith(4, expect.objectContaining({
-                url: expect.stringContaining('criticalmanufacturing.com.cn')
-            }));
-            expect(axios).toHaveBeenNthCalledWith(4, expect.objectContaining({
-                url: expect.stringContaining('5.7.0')
-            }));
+    test('warns without undoing a successful install if cleanup fails', async () => {
+        const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        rimraf.sync.mockImplementation(target => {
+            if (target === '/stage') throw new Error('Locked');
         });
+        await install(callback);
+        expect(warning).toHaveBeenCalledWith(expect.stringContaining('/stage: Locked'));
+        expect(callback).toHaveBeenCalledWith(null);
+    });
 
-        test('should fail when all repositories are unavailable', async () => {
-            // All calls fail
-            axios.mockRejectedValue(new Error('Network unavailable'));
+    test('propagates uninstall errors to the command callback', async () => {
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        const locked = new Error('Binary is in use');
+        rimraf.sync.mockImplementation(() => { throw locked; });
+        const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+        await runCommand(['node', 'postinstall.js', 'uninstall'], callback);
+        expect(report).toHaveBeenCalledWith(locked);
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(1);
+        expect(console.info).not.toHaveBeenCalledWith('Uninstalled cli successfully');
+    });
 
-            AdmZip.mockImplementation(() => ({
-                extractAllTo: jest.fn()
-            }));
-
-            const mockInstall = createMockInstallFunction();
-            const callback = jest.fn();
-
-            await mockInstall(callback);
-
-            expect(axios).toHaveBeenCalledTimes(5);
-            expect(callback).toHaveBeenCalledWith(
-                expect.stringContaining('Could not install version')
-            );
-        });
-
-        test('should use correct URL format for each platform', async () => {
-            const platforms = [
-                { platform: 'win32', expected: 'win' },
-                { platform: 'linux', expected: 'linux' },
-                { platform: 'darwin', expected: 'osx' }
-            ];
-
-            for (const { platform, expected } of platforms) {
-                jest.clearAllMocks();
-                Object.defineProperty(process, 'platform', {
-                    value: platform,
-                    writable: true
-                });
-
-                axios.mockResolvedValueOnce({ data: Buffer.from('mock-data') });
-                AdmZip.mockImplementation(() => ({
-                    extractAllTo: jest.fn()
-                }));
-
-                const mockInstall = createMockInstallFunction();
-                const callback = jest.fn();
-
-                await mockInstall(callback);
-
-                expect(axios).toHaveBeenCalledWith(expect.objectContaining({
-                    url: expect.stringContaining(`${expected}-x64`)
-                }));
-            }
-        });
+    test('uninstall removes only the CLI installation', async () => {
+        await uninstall(callback);
+        expect(rimraf.sync).toHaveBeenCalledTimes(1);
+        expect(rimraf.sync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(callback).toHaveBeenCalledWith(null);
     });
 });
-
-// Helper function to create a mock downloadAndExtract function
-function createDownloadAndExtractFunction() {
-    const proxyFromEnv = require('proxy-from-env');
-    const HttpProxyAgentModule = require('http-proxy-agent');
-    const HttpsProxyAgentModule = require('https-proxy-agent');
-    const HttpProxyAgent = HttpProxyAgentModule.HttpProxyAgent || HttpProxyAgentModule;
-    const HttpsProxyAgent = HttpsProxyAgentModule.HttpsProxyAgent || HttpsProxyAgentModule;
-
-    async function downloadAndExtract(pkgUrl, dest) {
-        const proxy = proxyFromEnv.getProxyForUrl(pkgUrl);
-        let httpAgent, httpsAgent;
-        if (proxy) {
-            httpAgent = new HttpProxyAgent(proxy);
-            httpsAgent = new HttpsProxyAgent(proxy);
-        }
-
-        const response = await axios({
-            url: pkgUrl,
-            method: 'GET',
-            proxy: false,
-            httpAgent: httpAgent,
-            httpsAgent: httpsAgent,
-            responseType: 'arraybuffer',
-        });
-
-        const zip = tmp.tmpNameSync();
-        fs.writeFileSync(zip, response.data);
-        const admZip = new AdmZip(zip);
-        admZip.extractAllTo(dest);
-        mockRimraf.sync(zip);
-    }
-
-    return { downloadAndExtract };
-}
-
-// Helper function to create a mock install function
-function createMockInstallFunction() {
-    const PLATFORM_MAPPING = {
-        "darwin": "osx",
-        "linux": "linux",
-        "win32": "win"
-    };
-
-    const ARCH_MAPPING = {
-        "ia32": "x86",
-        "x64": "x64",
-    };
-
-    return async function install(callback) {
-        const opts = {
-            binName: 'cmf',
-            binPath: './bin',
-            binUrl: 'https://github.com/criticalmanufacturing/cli/releases/download/{{version}}/cmf-cli.{{platform}}-{{arch}}.zip',
-            version: '5.7.0'
-        };
-
-        const src = `./dist/${PLATFORM_MAPPING[process.platform]}-${ARCH_MAPPING[process.arch]}`;
-        const sourceBinaryPath = `${src}/${opts.binName}`;
-
-        if (!fs.existsSync(sourceBinaryPath)) {
-            const primaryUrl = opts.binUrl
-                .replace("{{version}}", opts.version)
-                .replace("{{platform}}", PLATFORM_MAPPING[process.platform])
-                .replace("{{arch}}", ARCH_MAPPING[process.arch]);
-
-            const fallbackUrls = [
-                `https://criticalmanufacturing.io/repository/tools/cmf-cli.${PLATFORM_MAPPING[process.platform]}-${ARCH_MAPPING[process.arch]}-${opts.version}.zip`,
-                `https://criticalmanufacturing.io/repository/tools/cmf-cli.${PLATFORM_MAPPING[process.platform]}-${ARCH_MAPPING[process.arch]}.zip`,
-                `https://repository.criticalmanufacturing.com.cn/repository/tools/cmf-cli.${PLATFORM_MAPPING[process.platform]}-${ARCH_MAPPING[process.arch]}-${opts.version}.zip`,
-                `https://repository.criticalmanufacturing.com.cn/repository/tools/cmf-cli.${PLATFORM_MAPPING[process.platform]}-${ARCH_MAPPING[process.arch]}.zip`
-            ];
-
-            const allUrls = [primaryUrl, ...fallbackUrls];
-            let downloadSucceeded = false;
-
-            for (const pkgUrl of allUrls) {
-                try {
-                    const { downloadAndExtract } = createDownloadAndExtractFunction();
-                    await downloadAndExtract(pkgUrl, src);
-                    downloadSucceeded = true;
-                    break;
-                } catch (e) {
-                    // Continue to next URL
-                }
-            }
-
-            if (!downloadSucceeded) {
-                callback(`Could not install version ${opts.version} on your platform ${process.platform}/${process.arch} from any repository.`);
-                return;
-            }
-        }
-
-        callback(null);
-    };
-}

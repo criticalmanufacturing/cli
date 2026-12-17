@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
@@ -144,8 +145,10 @@ public class NPM
         Environment.SetEnvironmentVariable("CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS", "1");
         try
         {
+            var attempts = 0;
             using var httpClient = new HttpClient(new PackageDownloadHandler(async cancellationToken =>
             {
+                attempts++;
                 await Task.Delay(TimeSpan.FromSeconds(6), cancellationToken);
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
@@ -164,6 +167,41 @@ public class NPM
             var exception = await download.Should().ThrowAsync<CliException>();
             exception.Which.Message.Should().Contain("Cmf.ConnectIoT.Repository").And.Contain("10.2.9")
                 .And.Contain("1 second");
+            attempts.Should().Be(3);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS", previousTimeout);
+        }
+    }
+
+    [Fact]
+    public async Task DownloadPackage_Timeout_RetriesWithFreshTimeout()
+    {
+        Setup();
+        var previousTimeout = Environment.GetEnvironmentVariable("CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS");
+        Environment.SetEnvironmentVariable("CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS", "1");
+        try
+        {
+            var attempts = 0;
+            using var httpClient = new HttpClient(new PackageDownloadHandler(async cancellationToken =>
+            {
+                if (++attempts == 1)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(6), cancellationToken);
+                }
+                cancellationToken.ThrowIfCancellationRequested();
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
+            }));
+            var client = new NPMClient("https://registry.example", httpClient);
+            var fs = new MockFileSystem();
+            fs.AddDirectory("/tmp");
+
+            var result = await client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9",
+                fs.FileInfo.New("/tmp/package.tgz"));
+
+            attempts.Should().Be(2);
+            fs.File.ReadAllBytes(result.FullName).Should().Equal([1, 2, 3]);
         }
         finally
         {
@@ -201,6 +239,8 @@ public class NPM
             var exception = await download.Should().ThrowAsync<CliException>();
             exception.Which.Message.Should().Contain("Cmf.ConnectIoT.Repository").And.Contain("10.2.9")
                 .And.Contain("1 second");
+            handler.Protected().Verify("SendAsync", Times.Exactly(3), ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>());
         }
         finally
         {
@@ -235,6 +275,8 @@ public class NPM
             var exception = await find.Should().ThrowAsync<CliException>();
             exception.Which.Message.Should().Contain("Cmf.ConnectIoT.Repository").And.Contain("10.2.9")
                 .And.Contain("1 second");
+            handler.Protected().Verify("SendAsync", Times.Exactly(3), ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>());
         }
         finally
         {
@@ -242,7 +284,327 @@ public class NPM
         }
     }
 
-    private sealed class PackageDownloadHandler(Func<CancellationToken, Task<HttpResponseMessage>> tarballResponse)
+    [Theory]
+    [InlineData(HttpStatusCode.RequestTimeout, false)]
+    [InlineData(HttpStatusCode.TooManyRequests, false)]
+    [InlineData(HttpStatusCode.InternalServerError, false)]
+    [InlineData(HttpStatusCode.BadGateway, false)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
+    [InlineData(HttpStatusCode.GatewayTimeout, false)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, true)]
+    public async Task DownloadPackage_TransientHttpFailure_Retries(HttpStatusCode status, bool metadata)
+    {
+        Setup();
+        var metadataAttempts = 0;
+        var tarballAttempts = 0;
+        using var httpClient = new HttpClient(new PackageDownloadHandler(
+            _ => Task.FromResult(new HttpResponseMessage(!metadata && ++tarballAttempts == 1 ? status : HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent([1, 2, 3])
+            }),
+            _ => Task.FromResult(metadata && ++metadataAttempts == 1
+                ? new HttpResponseMessage(status)
+                : PackageMetadataResponse())));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var fs = new MockFileSystem();
+        fs.AddDirectory("/tmp");
+
+        var result = await client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9",
+            fs.FileInfo.New("/tmp/package.tgz"));
+
+        fs.File.ReadAllBytes(result.FullName).Should().Equal([1, 2, 3]);
+        (metadata ? metadataAttempts : tarballAttempts).Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("manifest")]
+    [InlineData("metadata")]
+    [InlineData("archive")]
+    public async Task PackageDownload_RetryAfter_WaitsBeforeRetrying(string requestKind)
+    {
+        Setup();
+        var attempts = 0;
+        var stopwatch = new Stopwatch();
+        TimeSpan? elapsedBeforeRetry = null;
+        Task<HttpResponseMessage> Respond(CancellationToken _)
+        {
+            if (++attempts == 1)
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                response.Headers.TryAddWithoutValidation("Retry-After", "2");
+                stopwatch.Start();
+                return Task.FromResult(response);
+            }
+
+            elapsedBeforeRetry = stopwatch.Elapsed;
+            return Task.FromResult(requestKind == "archive"
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) }
+                : PackageMetadataResponse());
+        }
+
+        using var httpClient = new HttpClient(new PackageDownloadHandler(
+            requestKind == "archive"
+                ? Respond
+                : _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent([1, 2, 3])
+                }),
+            requestKind != "archive" ? Respond : null));
+        var client = new NPMClient("https://registry.example", httpClient);
+
+        if (requestKind == "manifest")
+        {
+            (await client.FetchPackageVersion("Cmf.ConnectIoT.Repository", "10.2.9")).Should().NotBeNull();
+        }
+        else
+        {
+            var fs = new MockFileSystem();
+            fs.AddDirectory("/tmp");
+            var result = await client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9",
+                fs.FileInfo.New("/tmp/package.tgz"));
+            fs.File.ReadAllBytes(result.FullName).Should().Equal([1, 2, 3]);
+        }
+
+        attempts.Should().Be(2);
+        elapsedBeforeRetry.Should().NotBeNull();
+        elapsedBeforeRetry.Value.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(1900));
+    }
+
+    [Theory]
+    [InlineData("30", 30)]
+    [InlineData("120", 60)]
+    [InlineData("2147483647", 60)]
+    [InlineData("0", 0)]
+    [InlineData("Thu, 10 Dec 2026 12:00:30 GMT", 30)]
+    [InlineData("Thu, 10 Dec 2026 12:02:00 GMT", 60)]
+    [InlineData("Thu, 10 Dec 2026 11:59:00 GMT", null)]
+    [InlineData(null, null)]
+    [InlineData("invalid", null)]
+    [InlineData("-1", null)]
+    public void RetryAfterDelay_ParsesAndCapsServerDelay(string header, int? expectedSeconds)
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        if (header != null)
+        {
+            response.Headers.TryAddWithoutValidation("Retry-After", header);
+        }
+        var now = new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+        TimeSpan? expected = expectedSeconds.HasValue ? TimeSpan.FromSeconds(expectedSeconds.Value) : null;
+
+        NPMClient.GetRetryAfterDelay(response, now).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task DownloadPackage_RetryAfter_StopsAfterThreeAttemptsAndPreservesCause()
+    {
+        Setup();
+        var attempts = 0;
+        using var httpClient = new HttpClient(new PackageDownloadHandler(_ =>
+        {
+            attempts++;
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            response.Headers.TryAddWithoutValidation("Retry-After", "0");
+            return Task.FromResult(response);
+        }));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var output = new MockFileSystem().FileInfo.New("/tmp/package.tgz");
+
+        Func<Task> download = () => client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output);
+
+        var exception = await download.Should().ThrowAsync<HttpRequestException>();
+        exception.Which.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        exception.Which.InnerException.Should().BeOfType<HttpRequestException>()
+            .Which.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        attempts.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, false)]
+    [InlineData(HttpStatusCode.Unauthorized, false)]
+    [InlineData(HttpStatusCode.Forbidden, false)]
+    [InlineData(HttpStatusCode.NotFound, false)]
+    [InlineData(HttpStatusCode.BadRequest, true)]
+    [InlineData(HttpStatusCode.Unauthorized, true)]
+    [InlineData(HttpStatusCode.Forbidden, true)]
+    [InlineData(HttpStatusCode.NotFound, true)]
+    public async Task DownloadPackage_PermanentHttpFailure_DoesNotRetry(HttpStatusCode status, bool metadata)
+    {
+        Setup();
+        var attempts = 0;
+        Task<HttpResponseMessage> Fail(CancellationToken _)
+        {
+            attempts++;
+            return Task.FromResult(new HttpResponseMessage(status));
+        }
+        using var httpClient = new HttpClient(new PackageDownloadHandler(Fail, metadata ? Fail : null));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var output = new MockFileSystem().FileInfo.New("/tmp/package.tgz");
+
+        if (metadata)
+        {
+            (await client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output)).Should().BeNull();
+        }
+        else
+        {
+            Func<Task> download = () => client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output);
+            var exception = await download.Should().ThrowAsync<HttpRequestException>();
+            exception.Which.StatusCode.Should().Be(status);
+        }
+
+        attempts.Should().Be(1);
+        output.Exists.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DownloadPackage_ConnectionFailure_StopsAfterThreeAttemptsAndPreservesCause()
+    {
+        Setup();
+        var failure = new HttpRequestException("Connection reset by peer");
+        var attempts = 0;
+        using var httpClient = new HttpClient(new PackageDownloadHandler(_ =>
+        {
+            attempts++;
+            throw failure;
+        }));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var output = new MockFileSystem().FileInfo.New("/tmp/package.tgz");
+
+        Func<Task> download = () => client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output);
+
+        var exception = await download.Should().ThrowAsync<HttpRequestException>();
+        exception.Which.Should().BeSameAs(failure);
+        attempts.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData("timeout")]
+    [InlineData("http")]
+    [InlineData("socket")]
+    public async Task DownloadPackage_PartialStreamFailure_RestartsAndTruncatesOutput(string failureKind)
+    {
+        Setup();
+        var attempts = 0;
+        Exception failure = failureKind switch
+        {
+            "timeout" => new OperationCanceledException(),
+            "http" => new HttpIOException(HttpRequestError.ResponseEnded, "Connection closed"),
+            _ => new IOException("Connection reset", new System.Net.Sockets.SocketException())
+        };
+        using var partialContent = new StreamContent(new PartialDownloadStream(failure));
+        using var completedContent = new ByteArrayContent([1, 2, 3]);
+        using var httpClient = new HttpClient(new PackageDownloadHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = ++attempts == 1 ? partialContent : completedContent
+            })));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var fs = new MockFileSystem();
+        fs.AddFile("/tmp/package.tgz", new MockFileData(new byte[20]));
+
+        var result = await client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9",
+            fs.FileInfo.New("/tmp/package.tgz"));
+
+        attempts.Should().Be(2);
+        fs.File.ReadAllBytes(result.FullName).Should().Equal([1, 2, 3]);
+        Func<Task> readPartial = () => partialContent.ReadAsStreamAsync();
+        Func<Task> readCompleted = () => completedContent.ReadAsStreamAsync();
+        await readPartial.Should().ThrowAsync<ObjectDisposedException>();
+        await readCompleted.Should().ThrowAsync<ObjectDisposedException>();
+    }
+
+    [Fact]
+    public async Task DownloadPackage_LocalFileFailure_DoesNotRetry()
+    {
+        Setup();
+        var attempts = 0;
+        using var httpClient = new HttpClient(new PackageDownloadHandler(_ =>
+        {
+            attempts++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var output = new Mock<IFileInfo>();
+        var failure = new IOException("Disk full");
+        output.Setup(file => file.Create()).Throws(failure);
+
+        Func<Task> download = () => client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output.Object);
+
+        var exception = await download.Should().ThrowAsync<IOException>();
+        exception.Which.Should().BeSameAs(failure);
+        attempts.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("""{"versions":{}}""")]
+    [InlineData("invalid json")]
+    public async Task DownloadPackage_MissingVersionOrInvalidMetadata_DoesNotRetry(string metadata)
+    {
+        Setup();
+        var attempts = 0;
+        using var httpClient = new HttpClient(new PackageDownloadHandler(
+            _ => throw new InvalidOperationException("No tarball request expected"),
+            _ =>
+            {
+                attempts++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(metadata)
+                });
+            }));
+        var client = new NPMClient("https://registry.example", httpClient);
+        var output = new MockFileSystem().FileInfo.New("/tmp/package.tgz");
+
+        if (metadata == """{"versions":{}}""")
+        {
+            (await client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output)).Should().BeNull();
+        }
+        else
+        {
+            Func<Task> download = () => client.DownloadPackage("Cmf.ConnectIoT.Repository", "10.2.9", output);
+            await download.Should().ThrowAsync<Newtonsoft.Json.JsonReaderException>();
+        }
+
+        attempts.Should().Be(1);
+        output.Exists.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task FetchPackageVersion_TransientMetadataFailure_Retries()
+    {
+        Setup();
+        var attempts = 0;
+        using var httpClient = new HttpClient(new PackageDownloadHandler(
+            _ => throw new InvalidOperationException("No tarball request expected"),
+            _ => Task.FromResult(++attempts == 1
+                ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                : PackageMetadataResponse())));
+        var client = new NPMClient("https://registry.example", httpClient);
+
+        var result = await client.FetchPackageVersion("Cmf.ConnectIoT.Repository", "10.2.9");
+
+        result.PackageId.Should().Be("Cmf.ConnectIoT.Repository");
+        result.Version.Should().Be("10.2.9");
+        attempts.Should().Be(2);
+    }
+
+    private sealed class PartialDownloadStream(Exception failure) : MemoryStream
+    {
+        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken)
+        {
+            await destination.WriteAsync(new byte[10], cancellationToken);
+            throw failure;
+        }
+    }
+
+    private static HttpResponseMessage PackageMetadataResponse() => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent("""
+            {"versions":{"10.2.9":{"name":"Cmf.ConnectIoT.Repository","version":"10.2.9","keywords":["cmf-deployment-package"],"deployment":{"packageType":"Generic"},"dist":{"tarball":"https://registry.example/tarball"}}}}
+            """, Encoding.UTF8, "application/json")
+    };
+
+    private sealed class PackageDownloadHandler(Func<CancellationToken, Task<HttpResponseMessage>> tarballResponse,
+        Func<CancellationToken, Task<HttpResponseMessage>> metadataResponse = null)
         : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
@@ -253,12 +615,7 @@ public class NPM
                 return tarballResponse(cancellationToken);
             }
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("""
-                    {"versions":{"10.2.9":{"name":"Cmf.ConnectIoT.Repository","version":"10.2.9","dist":{"tarball":"https://registry.example/tarball"}}}}
-                    """, Encoding.UTF8, "application/json")
-            });
+            return metadataResponse?.Invoke(cancellationToken) ?? Task.FromResult(PackageMetadataResponse());
         }
     }
 

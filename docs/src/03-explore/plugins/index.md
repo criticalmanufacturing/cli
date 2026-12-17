@@ -16,3 +16,19 @@ In the meanwhile, some plugins are already in development. Here follows a non-ex
     ```PowerShell
     npm config set allow-scripts=@criticalmanufacturing/portal --location=user
     ```
+
+## Portal authentication
+
+When invoking a plugin, `cmf` loads the current authentication using the shared
+authentication service. If a portal credential is configured in
+[`.cmf-auth.json`](../commands/login.md#cmf-auth-file), its token is
+passed to the plugin through the `CM_PORTAL_TOKEN` process environment variable.
+The standard authentication environment overrides also apply.
+
+Plugins can read `CM_PORTAL_TOKEN` to access portal capabilities without a separate
+login flow or a dependency on `portal-sdk`. The token is passed only in the child
+process environment; it is not added to command-line arguments or CLI logs.
+
+If no portal credential is configured, the plugin still runs with its inherited
+environment. Plugins remain responsible for handling expired or invalid tokens,
+so login commands can still run to renew credentials.
