@@ -134,6 +134,16 @@ public class IoTNodeTypings
         });
     }
 
+    internal static void CopyTemplates(MockFileSystem fileSystem)
+    {
+        IFileSystem physicalFileSystem = new FileSystem();
+        var templateFeed = physicalFileSystem.Path.Join(AppContext.BaseDirectory, "resources", "template_feed");
+        foreach (var template in physicalFileSystem.Directory.EnumerateFiles(templateFeed, "*", SearchOption.AllDirectories))
+        {
+            fileSystem.AddFile(template, new MockFileData(physicalFileSystem.File.ReadAllBytes(template)));
+        }
+    }
+
     private static void WithIoTProject(string mesVersion, Action<MockFileSystem, Spectre.Console.Testing.TestConsole> run)
     {
         var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
@@ -145,12 +155,7 @@ public class IoTNodeTypings
                 { "packageId": "Cmf.Custom.IoT.Packages", "version": "1.0.0", "packageType": "IoT" }
                 """)
         }, "/repo/IoT");
-        IFileSystem physicalFileSystem = new FileSystem();
-        var templateFeed = physicalFileSystem.Path.Join(AppContext.BaseDirectory, "resources", "template_feed");
-        foreach (var template in physicalFileSystem.Directory.EnumerateFiles(templateFeed, "*", SearchOption.AllDirectories))
-        {
-            fileSystem.AddFile(template, new MockFileData(physicalFileSystem.File.ReadAllBytes(template)));
-        }
+        CopyTemplates(fileSystem);
 
         using var services = new ServiceCollection()
             .AddSingleton<IProjectConfigService, ProjectConfigService>()
