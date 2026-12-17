@@ -11,6 +11,7 @@ module.exports = {
     coverageDirectory: 'coverage',
     coverageReporters: ['text', 'text-summary', 'lcov', 'html'],
     coverageThreshold: {
+        './postinstall.js': { lines: 85, branches: 55 },
         './run.js': { statements: 100, functions: 100 }
     },
     verbose: true,
