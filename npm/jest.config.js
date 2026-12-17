@@ -4,11 +4,15 @@ module.exports = {
     collectCoverageFrom: [
         'postinstall.js',
         'utils.js',
+        'run.js',
         '!**/node_modules/**',
         '!**/dist/**'
     ],
     coverageDirectory: 'coverage',
-    coverageReporters: ['text', 'lcov', 'html'],
+    coverageReporters: ['text', 'text-summary', 'lcov', 'html'],
+    coverageThreshold: {
+        './run.js': { statements: 100, functions: 100 }
+    },
     verbose: true,
     testTimeout: 10000,
     modulePathIgnorePatterns: [
