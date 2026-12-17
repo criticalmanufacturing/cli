@@ -1,6 +1,6 @@
 using Cmf.CLI.Builders;
 using Cmf.CLI.Core.Objects;
-using Cmf.CLI.Core.Utilities;
+using Cmf.CLI.Utilities;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
