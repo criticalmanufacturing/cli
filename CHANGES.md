@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [6.2.0](https://github.com/criticalmanufacturing/cli/compare/6.1.0...6.2.0) (2026-12-17)
+
+### Features
+
+* **plugins:** forward portal token to invoked plugins ([5052d66](https://github.com/criticalmanufacturing/cli/commit/5052d66d61589da62206442ff2bf6e91eaa49858))
+
+### Bug Fixes
+
+* **core:** resolve package archives from local repositories ([3388c7b](https://github.com/criticalmanufacturing/cli/commit/3388c7ba05947760b65d8a8087dd0f36ef2f0c38))
+* honor Retry-After for package download retries ([ccd7cd0](https://github.com/criticalmanufacturing/cli/commit/ccd7cd01e9ac89cc842eadab1b0411df53397089))
+* **npm:** report installer failures once and cover command dispatch ([c2e5d0d](https://github.com/criticalmanufacturing/cli/commit/c2e5d0da531c2adda9893f173f07e753853257d9))
+* retry transient package download failures ([edbe737](https://github.com/criticalmanufacturing/cli/commit/edbe7371d65736bdff7565f4f8ce2286c6b9afc8))
+
 ## [6.1.0](https://github.com/criticalmanufacturing/cli/compare/6.0.2...6.1.0) (2026-12-09)
 
 ### Features
