@@ -7,7 +7,7 @@ const AdmZip = require('adm-zip');
 const tmp = require('tmp');
 const rimraf = require('rimraf');
 const proxyFromEnv = require('proxy-from-env');
-const { install, uninstall } = require('./postinstall');
+const { install, uninstall, runCommand } = require('./postinstall');
 
 jest.mock('axios');
 jest.mock('adm-zip');
@@ -145,6 +145,93 @@ describe('postinstall', () => {
             message: expect.stringMatching(/Activation failed.*previous.*Restore failed/)
         }));
         expect(rimraf.sync).not.toHaveBeenCalledWith('/stage');
+    });
+
+    test('dispatches the uninstall command and exits successfully', async () => {
+        await runCommand(['node', 'postinstall.js', 'uninstall'], callback);
+        expect(rimraf.sync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(0);
+    });
+
+    test('reports install failure and exits with status one', async () => {
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        axios.mockRejectedValue(new Error('Offline'));
+        await runCommand(['node', 'postinstall.js', 'install'], callback);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining('Could not install version'));
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(1);
+    });
+
+    test.each(['upgrade', 'toString'])('rejects unsupported action %s', async action => {
+        const message = jest.spyOn(console, 'log').mockImplementation(() => {});
+        await runCommand(['node', 'postinstall.js', action], callback);
+        expect(message).toHaveBeenCalledWith(expect.stringContaining('Invalid command'));
+        expect(callback).toHaveBeenCalledWith(1);
+        expect(rimraf.sync).not.toHaveBeenCalled();
+    });
+
+    test('does nothing without an action', async () => {
+        await runCommand(['node', 'postinstall.js'], callback);
+        expect(callback).not.toHaveBeenCalled();
+        expect(rimraf.sync).not.toHaveBeenCalled();
+    });
+
+
+    test('rejects unsupported Node versions before accessing the filesystem', async () => {
+        const original = Object.getOwnPropertyDescriptor(process.versions, 'node');
+        try {
+            Object.defineProperty(process.versions, 'node', { value: '16.20.2' });
+            await install(callback);
+            expect(callback).toHaveBeenCalledWith(expect.objectContaining({
+                message: expect.stringContaining('requires Node.js 18')
+            }));
+            expect(fs.readFileSync).not.toHaveBeenCalled();
+            expect(axios).not.toHaveBeenCalled();
+        } finally {
+            Object.defineProperty(process.versions, 'node', original);
+        }
+    });
+
+    test('activates the staged binary when there is no previous version', async () => {
+        fs.renameSync.mockImplementationOnce(() => {
+            throw Object.assign(new Error('Missing destination'), { code: 'ENOENT' });
+        });
+        await install(callback);
+        expect(fs.renameSync).toHaveBeenLastCalledWith(path.join('/stage', 'next'),
+            path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(callback).toHaveBeenCalledWith(null);
+    });
+
+    test('does not replace an inaccessible destination', async () => {
+        const denied = Object.assign(new Error('Permission denied'), { code: 'EACCES' });
+        fs.renameSync.mockImplementationOnce(() => { throw denied; });
+        await install(callback);
+        expect(callback).toHaveBeenCalledWith(denied);
+        expect(fs.renameSync).toHaveBeenCalledTimes(1);
+        expect(rimraf.sync).toHaveBeenCalledWith('/stage');
+    });
+
+    test('warns without undoing a successful install if cleanup fails', async () => {
+        const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        rimraf.sync.mockImplementation(target => {
+            if (target === '/stage') throw new Error('Locked');
+        });
+        await install(callback);
+        expect(warning).toHaveBeenCalledWith(expect.stringContaining('/stage: Locked'));
+        expect(callback).toHaveBeenCalledWith(null);
+    });
+
+    test('propagates uninstall errors to the command callback', async () => {
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        const locked = new Error('Binary is in use');
+        rimraf.sync.mockImplementation(() => { throw locked; });
+        const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+        await runCommand(['node', 'postinstall.js', 'uninstall'], callback);
+        expect(report).toHaveBeenCalledWith(locked);
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(1);
+        expect(console.info).not.toHaveBeenCalledWith('Uninstalled cli successfully');
     });
 
     test('uninstall removes only the CLI installation', async () => {
