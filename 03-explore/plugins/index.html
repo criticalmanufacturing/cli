@@ -3327,6 +3327,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#portal-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Portal authentication
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -3360,6 +3379,18 @@ installing a plugin, add it to the <code>allow-scripts</code> allowlist, e.g.:</
 <div class="highlight"><pre><span></span><code><span class="n">npm</span> <span class="n">config</span> <span class="nb">set </span><span class="n">allow-scripts</span><span class="p">=</span><span class="nv">@criticalmanufacturing</span><span class="p">/</span><span class="n">portal</span> <span class="p">-</span><span class="n">-location</span><span class="p">=</span><span class="n">user</span>
 </code></pre></div>
 </div>
+<h2 id="portal-authentication">Portal authentication</h2>
+<p>When invoking a plugin, <code>cmf</code> loads the current authentication using the shared
+authentication service. If a portal credential is configured in
+<a href="../commands/login/#cmf-auth-file"><code>.cmf-auth.json</code></a>, its token is
+passed to the plugin through the <code>CM_PORTAL_TOKEN</code> process environment variable.
+The standard authentication environment overrides also apply.</p>
+<p>Plugins can read <code>CM_PORTAL_TOKEN</code> to access portal capabilities without a separate
+login flow or a dependency on <code>portal-sdk</code>. The token is passed only in the child
+process environment; it is not added to command-line arguments or CLI logs.</p>
+<p>If no portal credential is configured, the plugin still runs with its inherited
+environment. Plugins remain responsible for handling expired or invalid tokens,
+so login commands can still run to renew credentials.</p>
 
 
 

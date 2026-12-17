@@ -3435,6 +3435,7 @@
 <p><code>cmf_cli_skip_version_check</code> - skip the version check at startup. Useful in CI/CD pipelines to avoid network calls. Set to <code>true</code> to skip, do not set or set to <code>false</code> to keep the default behavior.</p>
 <h2 id="npm-registry-request-timeout">NPM Registry Request Timeout</h2>
 <p>Package metadata lookups, archive downloads, package searches, and plugin searches have a 30-second timeout per request by default. Set <code>CMF_PACKAGE_DOWNLOAD_TIMEOUT_SECONDS</code> to a whole number of seconds from 1 to 900 to change this limit.</p>
+<p>Package restoration and downloads from NPM-compatible registries (including the Customer Portal) automatically retry timeouts, connection failures, HTTP 408/429 responses, and HTTP 5xx responses. There are at most three attempts. For retryable HTTP responses, a valid <code>Retry-After</code> header (seconds or HTTP date) sets the delay, capped at 60 seconds per retry to keep the total wait bounded. Missing, invalid, or expired headers fall back to waits of 1 and 2 seconds before retrying. Each request gets a fresh timeout, so the total operation can exceed the configured per-request limit. Warnings identify the package, retry attempt, and actual delay. Partial archive downloads restart from the beginning instead of resuming. Other HTTP errors, missing package versions, invalid metadata, and local file errors are not retried. Uploads and package/plugin searches are unchanged.</p>
 
 
 

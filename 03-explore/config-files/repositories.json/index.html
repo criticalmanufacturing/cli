@@ -3412,6 +3412,7 @@
 <p>Path that points to a folder that contain packages that are treat as Continuous Integration packages.</p>
 <h3 id="repositories">Repositories</h3>
 <p>Array of paths that point to folders that contain package that are treat as official (i.e. upstream dependencies or already releases packages).</p>
+<p>Both settings accept local directories, including file shares mounted on Linux. For a lookup by package ID and version, the CLI can read a package named <code>&lt;packageId&gt;.&lt;version&gt;.zip</code> or <code>&lt;packageId&gt;.&lt;version&gt;.tgz</code> directly from the directory.</p>
 <p>When publishing packages to an NPM feed, CLI v6 uses streaming uploads by default to reduce memory usage. Set the environment variable <code>cmf_cli_feature__use_streaming_publish</code> to <code>false</code> or <code>0</code> to disable streaming publishing.</p>
 <h2 id="example">Example</h2>
 <p>Follows an example of <code>repositories.json</code> file.</p>
