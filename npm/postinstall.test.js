@@ -5,7 +5,6 @@ const fs = require('fs');
 const axios = require('axios');
 const AdmZip = require('adm-zip');
 const tmp = require('tmp');
-const rimraf = require('rimraf');
 const proxyFromEnv = require('proxy-from-env');
 const { install, uninstall, runCommand } = require('./postinstall');
 
@@ -13,7 +12,6 @@ jest.mock('axios');
 jest.mock('adm-zip');
 jest.mock('tmp');
 jest.mock('mkdirp');
-jest.mock('rimraf', () => ({ sync: jest.fn() }));
 jest.mock('proxy-from-env');
 jest.mock('http-proxy-agent');
 jest.mock('https-proxy-agent');
@@ -25,6 +23,7 @@ describe('postinstall', () => {
     const extractAllTo = jest.fn();
     const callback = jest.fn();
     const archive = Buffer.from('archive');
+    const cleanupOptions = { recursive: true, force: true, maxRetries: 3 };
     const urls = [
         'https://github.com/criticalmanufacturing/cli/releases/download/5.7.0/cmf-cli.linux-x64.zip',
         'https://criticalmanufacturing.io/repository/tools/cmf-cli.linux-x64-5.7.0.zip',
@@ -70,7 +69,7 @@ describe('postinstall', () => {
         expect(axios.mock.calls.map(([request]) => request.url)).toEqual(urls.slice(0, failures + 1));
         expect(fs.writeFileSync).toHaveBeenCalledWith('/tmp/archive.zip', archive);
         expect(extractAllTo).toHaveBeenCalledWith(path.join(__dirname, 'dist', 'linux-x64'));
-        expect(rimraf.sync).toHaveBeenCalledWith('/tmp/archive.zip');
+        expect(fs.rmSync).toHaveBeenCalledWith('/tmp/archive.zip', cleanupOptions);
         expect(callback).toHaveBeenCalledTimes(1);
         expect(callback).toHaveBeenCalledWith(null);
     });
@@ -133,7 +132,7 @@ describe('postinstall', () => {
             message: expect.stringContaining('does not contain the binary')
         }));
         expect(fs.renameSync).not.toHaveBeenCalled();
-        expect(rimraf.sync).toHaveBeenCalledWith('/stage');
+        expect(fs.rmSync).toHaveBeenCalledWith('/stage', cleanupOptions);
     });
 
     test('preserves the backup when both activation and rollback fail', async () => {
@@ -144,12 +143,12 @@ describe('postinstall', () => {
         expect(callback).toHaveBeenCalledWith(expect.objectContaining({
             message: expect.stringMatching(/Activation failed.*previous.*Restore failed/)
         }));
-        expect(rimraf.sync).not.toHaveBeenCalledWith('/stage');
+        expect(fs.rmSync).not.toHaveBeenCalledWith('/stage', cleanupOptions);
     });
 
     test('dispatches the uninstall command and exits successfully', async () => {
         await runCommand(['node', 'postinstall.js', 'uninstall'], callback);
-        expect(rimraf.sync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(fs.rmSync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'), cleanupOptions);
         expect(callback).toHaveBeenCalledTimes(1);
         expect(callback).toHaveBeenCalledWith(0);
     });
@@ -168,13 +167,13 @@ describe('postinstall', () => {
         await runCommand(['node', 'postinstall.js', action], callback);
         expect(message).toHaveBeenCalledWith(expect.stringContaining('Invalid command'));
         expect(callback).toHaveBeenCalledWith(1);
-        expect(rimraf.sync).not.toHaveBeenCalled();
+        expect(fs.rmSync).not.toHaveBeenCalled();
     });
 
     test('does nothing without an action', async () => {
         await runCommand(['node', 'postinstall.js'], callback);
         expect(callback).not.toHaveBeenCalled();
-        expect(rimraf.sync).not.toHaveBeenCalled();
+        expect(fs.rmSync).not.toHaveBeenCalled();
     });
 
 
@@ -209,12 +208,12 @@ describe('postinstall', () => {
         await install(callback);
         expect(callback).toHaveBeenCalledWith(denied);
         expect(fs.renameSync).toHaveBeenCalledTimes(1);
-        expect(rimraf.sync).toHaveBeenCalledWith('/stage');
+        expect(fs.rmSync).toHaveBeenCalledWith('/stage', cleanupOptions);
     });
 
     test('warns without undoing a successful install if cleanup fails', async () => {
         const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
-        rimraf.sync.mockImplementation(target => {
+        fs.rmSync.mockImplementation(target => {
             if (target === '/stage') throw new Error('Locked');
         });
         await install(callback);
@@ -225,7 +224,7 @@ describe('postinstall', () => {
     test('propagates uninstall errors to the command callback', async () => {
         jest.spyOn(console, 'log').mockImplementation(() => {});
         const locked = new Error('Binary is in use');
-        rimraf.sync.mockImplementation(() => { throw locked; });
+        fs.rmSync.mockImplementation(() => { throw locked; });
         const report = jest.spyOn(console, 'error').mockImplementation(() => {});
         await runCommand(['node', 'postinstall.js', 'uninstall'], callback);
         expect(report).toHaveBeenCalledWith(locked);
@@ -236,8 +235,8 @@ describe('postinstall', () => {
 
     test('uninstall removes only the CLI installation', async () => {
         await uninstall(callback);
-        expect(rimraf.sync).toHaveBeenCalledTimes(1);
-        expect(rimraf.sync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'));
+        expect(fs.rmSync).toHaveBeenCalledTimes(1);
+        expect(fs.rmSync).toHaveBeenCalledWith(path.resolve(__dirname, '../..', '.bin', 'cmf-cli'), cleanupOptions);
         expect(callback).toHaveBeenCalledWith(null);
     });
 });

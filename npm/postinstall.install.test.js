@@ -5,7 +5,6 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const axios = require('axios');
 const AdmZip = require('adm-zip');
-const rimraf = require('rimraf');
 
 jest.mock('axios');
 
@@ -227,7 +226,7 @@ describe('CLI installation on disk', () => {
     test('succeeds with a warning if the previous installation cannot be cleaned up', async () => {
         loadInstaller();
         const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
-        jest.spyOn(rimraf, 'sync').mockImplementation(() => { throw new Error('backup is locked'); });
+        jest.spyOn(fs, 'rmSync').mockImplementation(() => { throw new Error('backup is locked'); });
         const callback = jest.fn();
 
         await install(callback);
@@ -247,7 +246,7 @@ describe('CLI installation on disk', () => {
         jest.spyOn(console, 'warn').mockImplementation(() => {});
         const failure = new Error('disk full');
         jest.spyOn(fs, 'cpSync').mockImplementation(() => { throw failure; });
-        jest.spyOn(rimraf, 'sync').mockImplementation(() => { throw new Error('cleanup failed'); });
+        jest.spyOn(fs, 'rmSync').mockImplementation(() => { throw new Error('cleanup failed'); });
         const callback = jest.fn();
 
         await install(callback);
