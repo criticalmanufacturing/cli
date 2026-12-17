@@ -37,7 +37,7 @@ jobs:
       checks: write
       pull-requests: write
     env:
-      LOW_THRESHOLD: 17
+      LOW_THRESHOLD: 65
       HIGH_THRESHOLD: 70
       REPORTING_ALLOWED: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
