@@ -257,6 +257,19 @@ describe('CLI installation on disk', () => {
         expectPreviousInstallation();
     });
 
+    test('rejects unknown script actions without changing the existing installation', () => {
+        const result = spawnSync(process.execPath, [path.join(packagePath, 'postinstall.js'), 'upgrade'], {
+            cwd: workspace,
+            encoding: 'utf8',
+            timeout: 10000
+        });
+        expect(result.error).toBeUndefined();
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('Invalid command');
+        expectPreviousInstallation();
+        expectNoStagingDirectories();
+    });
+
     test('installs into an empty location through the npm script entry point', () => {
         fs.rmSync(installPath, { recursive: true });
 

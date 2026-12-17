@@ -204,8 +204,7 @@ async function uninstall(callback) {
         rimraf.sync(installPath);
     } catch (ex) {
         console.log(ex);
-        callback(ex);
-        // Ignore errors when deleting the file.
+        return callback(ex);
     }
     console.info("Uninstalled cli successfully");
     return callback(null);
@@ -217,22 +216,26 @@ var actions = {
     "uninstall": uninstall
 };
 
-module.exports = { install, uninstall };
+function runCommand(argv, exit) {
+    if (!argv || argv.length <= 2) return;
 
-var argv = process.argv;
-if (require.main === module && argv && argv.length > 2) {
-    var cmd = process.argv[2];
-    if (!actions[cmd]) {
+    const cmd = argv[2];
+    if (!Object.prototype.hasOwnProperty.call(actions, cmd)) {
         console.log("Invalid command. `install` and `uninstall` are the only supported commands");
-        process.exit(1);
+        return exit(1);
     }
 
-    actions[cmd](function (err) {
+    return actions[cmd](function (err) {
         if (err) {
             console.error(err);
-            process.exit(1);
-        } else {
-            process.exit(0);
+            return exit(1);
         }
+        return exit(0);
     });
+}
+
+module.exports = { install, uninstall, runCommand };
+
+if (require.main === module) {
+    runCommand(process.argv, process.exit);
 }
