@@ -127,11 +127,18 @@ Verify the `repositories.json` file in the project root folder conforms to the [
 
 Store your environment's LBOs in the `Libs\LBOs` directory of your project.
 
+The generated `NuGet.Config` uses `Libs/LBOs/NetStandard/Packages` as a local package source.
+Commit the `.gitkeep` file in that directory so the source exists on a clean checkout before the first restore.
+When adopting this source in an older project, create the directory and add an empty `.gitkeep` if missing.
+Preserve existing feeds and packages.
+
 ## 8. Store project on source control
 
 Use a source control system (like Git) to manage your project versions.
 
-Store the result of `cmf init` in the source control.
+Commit the project configuration and shared stack files, including Compose definitions and shared settings in `.localenv/.env`.
+Put developer secrets in `.localenv/secrets.env`. Keep session data, EnvManager credentials and generated signing keys out of Git.
+Keep the stack's own `.localenv/.gitignore` so its package and placeholder rules apply.
 
 !!! note
 

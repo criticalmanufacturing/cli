@@ -443,7 +443,14 @@ namespace tests.Specs
             Assert.True(mkdocsConfig.Contains("dev_addr: 0.0.0.0:7001"), "MkDocs development address is not configured");
             Assert.True(mkdocsConfig.Contains("\n  - privacy\n"), "MkDocs privacy plugin must bundle external fonts for self-hosted Help");
             Assert.True(mkdocsConfig.Contains("\n  - search:"), "MkDocs search plugin must remain enabled alongside privacy");
-            Assert.True(fileSystem.File.ReadAllText(fileSystem.Path.Join(helpDir, "docs", "localtest", "index.md")).Contains("localtest"), "ProjectName is not rendered into the landing page");
+            var projectDocs = fileSystem.Path.Join(helpDir, "docs", "localtest");
+            var landingPage = fileSystem.File.ReadAllText(fileSystem.Path.Join(projectDocs, "index.md"));
+            landingPage.Should().Contain("# localtest").And.NotContain("production teams").And.NotContain("shift handover");
+            foreach (var section in new[] { "userguide", "techspec", "releasenotes", "faq" })
+            {
+                landingPage.Should().Contain($"({section}/index.md)");
+                fileSystem.File.Exists(fileSystem.Path.Join(projectDocs, section, "index.md")).Should().BeTrue();
+            }
             Assert.True(fileSystem.File.ReadAllText(fileSystem.Path.Join(helpDir, "cmfpackage.json")).Contains("\"source\": \"docs/localtest/**\""), "ProjectName content mapping is not rendered into the package metadata");
         }
 

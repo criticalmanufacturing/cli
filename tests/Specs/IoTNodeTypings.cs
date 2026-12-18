@@ -27,12 +27,13 @@ public class IoTNodeTypings
     [InlineData("driver-dotnet", "12.0.0", "24")]
     [InlineData("driver-dotnet-framework", "11.0.0", "20")]
     [InlineData("driver-dotnet-framework", "12.0.0", "24")]
-    [InlineData("taskLibrary", "10.2.7", "18")]
-    [InlineData("taskLibrary", "11.0.0", "20")]
-    [InlineData("taskLibrary", "12.0.0", "24")]
+    [InlineData("taskLibrary", "10.2.7", "18", "2.29.4", "6.0.1")]
+    [InlineData("taskLibrary", "11.0.0", "20", "2.29.4", "6.0.2")]
+    [InlineData("taskLibrary", "12.0.1", "24", "2.30.1", "6.0.2")]
     [InlineData("businessScenario", "11.1.0", "20")]
     [InlineData("businessScenario", "12.0.0", "24")]
-    public void Generate_MatchesNodeTypingsToProjectRuntime(string generator, string mesVersion, string nodeMajor)
+    public void Generate_MatchesDependenciesToProjectRuntime(string generator, string mesVersion,
+        string nodeMajor, string moment = null, string inversify = null)
     {
         WithIoTProject(mesVersion, (fileSystem, console) =>
         {
@@ -65,6 +66,11 @@ public class IoTNodeTypings
                 .Where(package => package["devDependencies"]?["@types/node"] != null);
             var package = packages.Should().ContainSingle().Subject;
             package["devDependencies"]["@types/node"].Value<string>().Should().Be($"^{nodeMajor}.0.0");
+            if (generator == "taskLibrary")
+            {
+                package["dependencies"]["moment"].Value<string>().Should().Be(moment);
+                package["dependencies"]["inversify"].Value<string>().Should().Be(inversify);
+            }
         });
     }
 
