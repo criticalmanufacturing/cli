@@ -5,7 +5,10 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const axios = require('axios');
 const AdmZip = require('adm-zip');
-const rimraf = require('rimraf');
+const { PLATFORM_MAPPING, ARCH_MAPPING } = require('./utils');
+
+const hostPlatform = process.platform;
+const hostArch = process.arch;
 
 jest.mock('axios');
 
@@ -108,7 +111,9 @@ describe('CLI installation on disk', () => {
         expect(fs.readFileSync(path.join(templatePath, '.project-config-v2.json'), 'utf8')).not.toContain('DBReplica1');
         expect(fs.existsSync(path.join(installPath, 'obsolete.dll'))).toBe(false);
         expect(fs.readFileSync(path.join(path.dirname(installPath), 'unrelated-tool'), 'utf8')).toBe('unrelated');
-        if (platform !== 'win32') expect(fs.statSync(path.join(installPath, binary)).mode & 0o111).toBe(0o111);
+        if (hostPlatform !== 'win32' && platform !== 'win32') {
+            expect(fs.statSync(path.join(installPath, binary)).mode & 0o111).toBe(0o111);
+        }
         expect(axios).not.toHaveBeenCalled();
         expectNoStagingDirectories();
 
@@ -156,7 +161,9 @@ describe('CLI installation on disk', () => {
         expect(callback).toHaveBeenCalledWith(null);
         expect(fs.statSync(installPath, { bigint: true }).ino).toBe(installInode);
         expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
-        expect(fs.statSync(path.join(installPath, 'cmf')).mode & 0o111).toBe(0o111);
+        if (hostPlatform !== 'win32') {
+            expect(fs.statSync(path.join(installPath, 'cmf')).mode & 0o111).toBe(0o111);
+        }
         const templatePath = path.join(installPath, 'resources/template_feed/init');
         expect(fs.existsSync(path.join(templatePath, '.project-config-v2.json'))).toBe(true);
         expect(fs.existsSync(path.join(templatePath, '.project-config.json'))).toBe(false);
@@ -227,7 +234,7 @@ describe('CLI installation on disk', () => {
     test('succeeds with a warning if the previous installation cannot be cleaned up', async () => {
         loadInstaller();
         const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
-        jest.spyOn(rimraf, 'sync').mockImplementation(() => { throw new Error('backup is locked'); });
+        jest.spyOn(fs, 'rmSync').mockImplementation(() => { throw new Error('backup is locked'); });
         const callback = jest.fn();
 
         await install(callback);
@@ -247,7 +254,7 @@ describe('CLI installation on disk', () => {
         jest.spyOn(console, 'warn').mockImplementation(() => {});
         const failure = new Error('disk full');
         jest.spyOn(fs, 'cpSync').mockImplementation(() => { throw failure; });
-        jest.spyOn(rimraf, 'sync').mockImplementation(() => { throw new Error('cleanup failed'); });
+        jest.spyOn(fs, 'rmSync').mockImplementation(() => { throw new Error('cleanup failed'); });
         const callback = jest.fn();
 
         await install(callback);
@@ -271,6 +278,11 @@ describe('CLI installation on disk', () => {
     });
 
     test('installs into an empty location through the npm script entry point', () => {
+        // The child process uses the native platform and architecture.
+        const platformSource = path.join(packagePath, 'dist', `${PLATFORM_MAPPING[hostPlatform]}-${ARCH_MAPPING[hostArch]}`);
+        const binary = hostPlatform === 'win32' ? 'cmf.exe' : 'cmf';
+        if (platformSource !== sourcePath) fs.renameSync(sourcePath, platformSource);
+        if (binary !== 'cmf') fs.renameSync(path.join(platformSource, 'cmf'), path.join(platformSource, binary));
         fs.rmSync(installPath, { recursive: true });
 
         const result = spawnSync(process.execPath, [path.join(packagePath, 'postinstall.js'), 'install'], {
@@ -283,7 +295,7 @@ describe('CLI installation on disk', () => {
         expect(result.error).toBeUndefined();
         expect(result.stderr).toBe('');
         expect(result.status).toBe(0);
-        expect(fs.readFileSync(path.join(installPath, 'cmf'), 'utf8')).toBe('new binary');
+        expect(fs.readFileSync(path.join(installPath, binary), 'utf8')).toBe('new binary');
         expect(fs.existsSync(path.join(installPath, 'resources/template_feed/init/.project-config-v2.json'))).toBe(true);
         expectNoStagingDirectories();
     });

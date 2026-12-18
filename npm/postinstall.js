@@ -4,7 +4,6 @@
 
 const path = require('path'),
     { mkdirp } = require('mkdirp'),
-    rimraf = require('rimraf'),
     fs = require('fs'),
     axios = require('axios'),
     HttpsProxyAgentModule = require('https-proxy-agent'),
@@ -20,6 +19,7 @@ const HttpProxyAgent = HttpProxyAgentModule.HttpProxyAgent || HttpProxyAgentModu
 
 const debug = dbg("cmf:debug");
 const error = dbg("cmf:debug:error");
+const cleanupOptions = { recursive: true, force: true, maxRetries: 3 };
 
 async function getInstallationPath() {
     debug("Getting installation path...");
@@ -65,7 +65,7 @@ async function downloadAndExtract(pkgUrl, dest) {
     fs.writeFileSync(zip, response.data);
     debug(`Extracting zip file ${zip} to ${dest}`);
     (new AdmZip(zip)).extractAllTo(dest);
-    rimraf.sync(zip);
+    fs.rmSync(zip, cleanupOptions);
 }
 
 /**
@@ -189,7 +189,7 @@ function replaceInstallation(src, installPath, binName) {
     } finally {
         if (!preserveBackup) {
             try {
-                rimraf.sync(stagingPath);
+                fs.rmSync(stagingPath, cleanupOptions);
             } catch (cleanupError) {
                 console.warn(`Could not remove installer staging directory ${stagingPath}: ${cleanupError.message}`);
             }
@@ -201,7 +201,7 @@ async function uninstall(callback) {
     try {
         const installPath = await getInstallationPath();
         debug("Deleting binaries from " + installPath);
-        rimraf.sync(installPath);
+        fs.rmSync(installPath, cleanupOptions);
     } catch (ex) {
         console.log(ex);
         return callback(ex);
