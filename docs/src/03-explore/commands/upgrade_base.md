@@ -1,5 +1,7 @@
 # upgrade base
 
+For a project-wide upgrade with dependency checks and a machine-readable result, see [upgrade](upgrade.md).
+
 Upgrade the MES baseline of a package directory and its project configuration:
 
 ```sh

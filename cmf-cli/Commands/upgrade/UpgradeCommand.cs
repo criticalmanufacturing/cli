@@ -1,7 +1,10 @@
 using Cmf.CLI.Constants;
+using Cmf.CLI.Core;
 using Cmf.CLI.Core.Attributes;
 using Cmf.CLI.Core.Interfaces;
 using Cmf.CLI.Factories;
+using Cmf.CLI.Utilities;
+using NuGet.Versioning;
 using System.CommandLine;
 using System.IO.Abstractions;
 using System.Threading.Tasks;
@@ -40,15 +43,32 @@ namespace Cmf.CLI.Commands
             var packagePathArgument = new Argument<IDirectoryInfo>("packagePath")
             {
                 Description = "Package path",
+                Arity = ArgumentArity.ZeroOrOne,
                 CustomParser = argResult => Parse<IDirectoryInfo>(argResult, ".")
             };
             cmd.Add(packagePathArgument);
 
             var baseVersionArgument = new Argument<string>("BaseVersion")
             {
-                Description = "New framework/MES Version"
+                Description = "New framework/MES Version",
+                Arity = ArgumentArity.ZeroOrOne
             };
             cmd.Add(baseVersionArgument);
+
+            var targetVersionOption = new Option<NuGetVersion>("--to")
+            {
+                Description = CliMessages.UpgradeTargetDescription,
+                Arity = ArgumentArity.ExactlyOne,
+                CustomParser = result => VersionUtilities.ParseVersion(result, text => VersionUtilities.ParseMesVersion(text, "--to"))
+            };
+            cmd.Add(targetVersionOption);
+
+            var reportOption = new Option<string>("--report")
+            {
+                Description = CliMessages.UpgradeReportDescription,
+                Arity = ArgumentArity.ExactlyOne
+            };
+            cmd.Add(reportOption);
 
             var manifestOption = new Option<string>("--manifest", "-m")
             {
@@ -58,9 +78,28 @@ namespace Cmf.CLI.Commands
 
             cmd.SetAction((parseResult) =>
             {
+                var manifest = parseResult.GetValue(manifestOption);
+                var target = parseResult.GetValue(targetVersionOption);
+                var report = parseResult.GetValue(reportOption);
+                if (report != null && target == null)
+                    throw new CliException(CliMessages.UpgradeReportRequiresTarget);
+
+                if (target != null)
+                {
+                    if (parseResult.GetResult(packagePathArgument)?.Tokens.Count > 0 ||
+                        parseResult.GetResult(baseVersionArgument)?.Tokens.Count > 0)
+                    {
+                        throw new CliException(CliMessages.UpgradeTargetWithArguments);
+                    }
+
+                    new UpgradeProject(fileSystem).Execute(target, manifest, report);
+                    return Task.FromResult(0);
+                }
+
                 var packagePath = parseResult.GetValue(packagePathArgument);
                 var baseVersion = parseResult.GetValue(baseVersionArgument);
-                var manifest = parseResult.GetValue(manifestOption);
+                if (parseResult.GetResult(packagePathArgument)?.Tokens.Count is not > 0 || baseVersion == null)
+                    throw new CliException(CliMessages.UpgradeVersionRequired);
 
                 Execute(packagePath, baseVersion, manifest);
                 return Task.FromResult(0);

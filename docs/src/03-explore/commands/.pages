@@ -12,4 +12,6 @@ nav:
     - ... | bump*.md
     - ls.md
     - restore.md
+    - upgrade.md
+    - upgrade_base.md
     - ...
