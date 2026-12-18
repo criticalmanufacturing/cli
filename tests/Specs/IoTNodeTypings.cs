@@ -70,6 +70,11 @@ public class IoTNodeTypings
             {
                 package["dependencies"]["moment"].Value<string>().Should().Be(moment);
                 package["dependencies"]["inversify"].Value<string>().Should().Be(inversify);
+                foreach (var script in new[] { "test", "test:cover", "watch" })
+                {
+                    package["scripts"][script].Value<string>().Should().Contain("\"test/**/*.test.js\"",
+                        "Mocha must expand the recursive pattern so Linux shells do not skip nested task tests");
+                }
             }
         });
     }
