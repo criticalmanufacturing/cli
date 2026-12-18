@@ -109,7 +109,7 @@ internal sealed class HelpConversion
                 }
             }
         }
-        var links = new HelpLinks(files);
+        var links = new HelpLinks(files, PackageId);
         foreach (var (target, original) in targets.Where(entry => IsPage(entry.Key)))
         {
             var text = fs.File.ReadAllText(SourcePath(original), new UTF8Encoding(false, true));
@@ -166,40 +166,56 @@ internal sealed class HelpConversion
                 folders.Add(path[..i]);
             }
         }
-        foreach (var path in paths)
+        // Map generated landing pages first so a separate index can keep its own links.
+        foreach (var path in paths.OrderBy(path => fs.Path.GetFileName(path) == "index.md"))
         {
             var name = fs.Path.GetFileName(path);
-            if (name is ".gitkeep" or "__generatedMenuItems.json" || name.EndsWith("_template", StringComparison.Ordinal))
+            if (name == ".gitkeep" || name.Equals("__generatedMenuItems.json", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith("_template", StringComparison.Ordinal))
             {
                 excluded++;
                 continue;
             }
 
-            var parts = path.Split('/').Select(segment => HelpLinks.StripPrefix(segment, area)).ToArray();
+            var parts = path.Split('/').Select(segment => HelpLinks.StripPrefix(segment, area, PackageId)).ToArray();
             foreach (var part in parts)
             {
                 ValidateName("asset", part);
             }
             var target = string.Join('/', parts);
-            if (IsPage(path) && (folders.Contains(path[..^3]) || target is "faq.md" or "userguide.md" or "techspec.md" or "releasenotes.md"))
+            if (IsPage(path) && (folders.Contains(path[..^3]) || HelpLinks.TemplateSections.Contains(target[..^3])))
             {
                 target = target[..^3] + "/index.md";
             }
             var original = area + "/" + path;
-            if (targets.TryGetValue(target, out var previous) && target == "index.md"
-                && previous.StartsWith(area + "/", StringComparison.Ordinal)
-                && fs.File.ReadAllBytes(SourcePath(previous)).SequenceEqual(fs.File.ReadAllBytes(SourcePath(original))))
+            if (name == "index.md" && targets.TryGetValue(target, out var previous)
+                && IsLandingPage(area, path, previous))
             {
-                // Some portals store an identical home page under both the area ID and index.md.
-                files.Add(original, target);
-                excluded++;
-                continue;
+                // Only home pages have the same base directory for relative links.
+                if (path == "index.md" && fs.File.ReadAllBytes(SourcePath(previous)).SequenceEqual(fs.File.ReadAllBytes(SourcePath(original))))
+                {
+                    files.Add(original, target);
+                    excluded++;
+                    continue;
+                }
+                target = target[..^name.Length] + "legacy-index.md";
+                Log.Warning(string.Format(CliMessages.HelpSeparateIndex, original, target));
             }
             if (parts[^1].Equals(".pages", StringComparison.OrdinalIgnoreCase) || !targets.TryAdd(target, original) || !files.TryAdd(original, target))
             {
                 throw new CliException(string.Format(CliMessages.HelpCollision, target));
             }
         }
+    }
+
+    private static bool IsLandingPage(string area, string path, string previous)
+    {
+        if (path == "index.md")
+        {
+            return previous.StartsWith(area + "/", StringComparison.Ordinal)
+                && previous.EndsWith(".index.md", StringComparison.Ordinal);
+        }
+        return previous == area + "/" + path[..^"/index.md".Length] + ".md";
     }
 
     private string SourcePath(string original)

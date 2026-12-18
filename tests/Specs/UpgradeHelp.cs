@@ -77,7 +77,8 @@ public class UpgradeHelp
             .Contain("title: Guide").And.Contain("render_macros: false").And.NotContain("render_macros: true")
             .And.Contain(@"\[[literal]]").And.Contain("[Item](item.md?query=1#heading)")
             .And.Contain("![Logo](../images/Logo.png \"Title\")").And.Contain("<img src=\"../images/Logo.png\">")
-            .And.Contain("<a href=\"../index.md\">");
+            .And.Contain("<a href=\"../index.html\">");
+        fs.File.Exists("/new/docs/Demo/legacy-index.md").Should().BeFalse();
         fs.File.ReadAllText("/new/docs/Demo/.pages").Should().Contain("- ...");
         fs.AllFiles.Where(p => p.Contains("new")).Should().NotContain(p => p.Contains("__generated") || p.EndsWith("_template"));
     }
@@ -154,12 +155,73 @@ public class UpgradeHelp
         fs.File.ReadAllText("/legacy/cmfpackage.json").Should().Be(Manifest);
     }
 
+    [Fact]
+    public void KeepsDistinctHomeAndSectionIndexesAndTheirLinks()
+    {
+        fs.AddFile(Assets + "index.md", new MockFileData("# Original home"));
+        fs.AddFile(Assets + "demo-help.guide/index.md", new MockFileData("# Original guide"));
+        fs.File.WriteAllText(Assets + "demo-help.guide.md", """
+            [Home](demo-help.index.md) [Original](index.md)
+            [Details](demo-help.guide/index.md)
+            """);
+        ConvertWithTemplate();
+
+        fs.File.ReadAllText("/new/docs/Demo/index.md").Should().Be("# Home");
+        fs.File.ReadAllText("/new/docs/Demo/legacy-index.md").Should().Be("# Original home");
+        fs.File.ReadAllText("/new/docs/Demo/guide/legacy-index.md").Should().Be("# Original guide");
+        fs.File.ReadAllText("/new/docs/Demo/guide/index.md").Should()
+            .Contain("[Home](../index.md) [Original](../legacy-index.md)").And.Contain("[Details](legacy-index.md)");
+    }
+
+    [Fact]
+    public void ResolvesPackagePrefixForDifferentAreaNameAndSkipsGeneratedMenuRegardlessOfCase()
+    {
+        const string other = "/legacy/projects/cmf-docs-area-other/assets/";
+        fs.AddFile(other + "demo-help.topic.md", new MockFileData("[FAQ](/other/demo-help.faq)"));
+        fs.AddFile(other + "__generatedmenuitems.json", new MockFileData("{}"));
+        fs.File.WriteAllText(Assets + "demo-help.index.md", "[Other](/other/demo-help.topic)");
+        ConvertWithTemplate();
+        fs.File.ReadAllText("/new/docs/Demo/index.md").Should().Be("[Other](topic.md)");
+        fs.File.ReadAllText("/new/docs/Demo/topic.md").Should().Be("[FAQ](faq/index.md)");
+        fs.AllFiles.Where(p => p.Contains("new")).Should().NotContain(p => p.Contains("__generated"));
+    }
+
+    [Fact]
+    public void ResolvesLocalAssetsBeforeAreaPathsAndUsesPublishedUrlsForRawHtml()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["demo/ops/manual.md"] = "ops/manual.md",
+            ["demo/ops/img/pic.png"] = "ops/img/Pic.png",
+            ["demo/img/pic.png"] = "img/pic.png",
+            ["demo/ops/ref.pdf"] = "ops/ref.pdf",
+            ["demo/ops/next.md"] = "ops/next.md",
+            ["demo/configuration.md"] = "configuration.md"
+        });
+        const string source = """
+            ![Local](img\pic.png) [PDF](ops/ref.pdf)
+            ![Split](
+            img/pic.png)
+            <img src="img\pic.png?v=2"> <a href="next.md#step">Next</a>
+            <a href="/Administration/Configuration">MES</a>
+            [Unsafe](../../img/pic.png)
+            """;
+        links.Convert(source, "demo/ops/manual.md", "ops/manual.md").ReplaceLineEndings("\n").Should()
+            .Contain("![Local](img/Pic.png) [PDF](ref.pdf)")
+            .And.Contain("![Split](\nimg/Pic.png)")
+            .And.Contain("""<img src="../img/Pic.png?v=2"> <a href="../next/index.html#step">Next</a>""")
+            .And.Contain("""<a href="/Administration/Configuration">MES</a>""")
+            .And.Contain("[Unsafe](../../img/pic.png)");
+        links.Unresolved.Should().Be(1);
+    }
+
     [Theory]
-    [InlineData("index.md")]
+    [InlineData("legacy-index.md")]
     [InlineData("guide/index.md")]
     [InlineData("IMAGES/logo.PNG")]
     public void RefusesConflictingTargetsBeforeWriting(string name)
     {
+        fs.AddFile(Assets + "index.md", new MockFileData("Original"));
         fs.AddFile(Assets + name, new MockFileData("different"));
         var command = new UpgradeHelpCommand(fs);
         Action run = () => command.Execute("/legacy", "/new", "Demo", false);

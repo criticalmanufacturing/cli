@@ -232,6 +232,7 @@ namespace Cmf.CLI {
         internal static string HelpInvalidSource => ResourceManager.GetString(nameof(HelpInvalidSource), resourceCulture);
         internal static string HelpInvalidName => ResourceManager.GetString(nameof(HelpInvalidName), resourceCulture);
         internal static string HelpInvalidOutput => ResourceManager.GetString(nameof(HelpInvalidOutput), resourceCulture);
+        internal static string HelpSeparateIndex => ResourceManager.GetString(nameof(HelpSeparateIndex), resourceCulture);
         internal static string HelpCollision => ResourceManager.GetString(nameof(HelpCollision), resourceCulture);
         internal static string HelpUnresolved => ResourceManager.GetString(nameof(HelpUnresolved), resourceCulture);
         internal static string HelpSummary => ResourceManager.GetString(nameof(HelpSummary), resourceCulture);

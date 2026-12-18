@@ -10,6 +10,8 @@ namespace Cmf.CLI.Utilities;
 internal sealed class HelpLinks
 {
     private const string AreaPrefix = "cmf-docs-area-";
+    internal static readonly string[] TemplateSections = ["faq", "userguide", "techspec", "releasenotes"];
+    private readonly string packageId;
     private readonly Dictionary<string, string> files;
     private readonly HashSet<string> areas;
     private readonly Dictionary<string, string> targets;
@@ -19,36 +21,50 @@ internal sealed class HelpLinks
     // Match code first so examples containing Markdown or HTML remain literal.
     private static readonly Regex Content = new(
         """(?m)^[ \t]*(?<fence>```+|~~~+)[^\n]*\n[\s\S]*?(?:^[ \t]*\k<fence>[ \t]*\r?$|\z)|`+[^`\n]*`+""" +
-        """|(?<prefix>!?\[(?:[^\[\]\n]|\[[^\]\n]*\])*\]\()(?<url>[^\s)]+)(?<suffix>(?:\s+"[^"]*")?\))""" +
+        """|(?<prefix>!?\[(?:[^\[\]\n]|\[[^\]\n]*\])*\]\(\s*)(?<url>[^\s)]+)(?<suffix>(?:\s+"[^"]*")?\s*\))""" +
         """|(?<prefix><(?:img|a|source|video)\b[^>]*?\b(?:src|href)\s*=\s*["'])(?<url>[^"']+)(?<suffix>["'])""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(3));
 
     internal int Unresolved { get; private set; }
 
-    internal HelpLinks(Dictionary<string, string> files)
+    internal HelpLinks(Dictionary<string, string> files, string packageId = null)
     {
         this.files = files;
+        this.packageId = packageId;
         areas = files.Keys.Select(key => key[..key.IndexOf('/')]).ToHashSet(StringComparer.OrdinalIgnoreCase);
         targets = files.Values.Distinct().ToDictionary(path => path, StringComparer.OrdinalIgnoreCase);
         foreach (var target in targets.Keys.Where(path => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)))
         {
             string route = target.EndsWith("/index.md", StringComparison.OrdinalIgnoreCase) ? target[..^9] : target[..^3];
-            routes[route] = target;
+            if (!routes.TryAdd(route, target))
+            {
+                throw new CliException(string.Format(CliMessages.HelpCollision, route));
+            }
             var stem = route[(route.LastIndexOf('/') + 1)..];
             if (!stems.TryAdd(stem, target))
             {
                 stems[stem] = null; // A short ID is safe only when unique.
             }
         }
+        // The MES 12 scaffold supplies these pages even before the Angular menu is generated.
+        foreach (var section in TemplateSections)
+        {
+            routes.TryAdd(section, section + "/index.md");
+        }
     }
 
-    internal static string StripPrefix(string segment, string area)
+    internal static string StripPrefix(string segment, string area, string packageId)
     {
         var prefix = area.StartsWith(AreaPrefix, StringComparison.OrdinalIgnoreCase) ? area[AreaPrefix.Length..] : area;
         if (segment.StartsWith(prefix + ".", StringComparison.OrdinalIgnoreCase)
             || segment.StartsWith(prefix.Replace('-', '.') + ".", StringComparison.OrdinalIgnoreCase))
         {
             return segment[(prefix.Length + 1)..];
+        }
+        if (packageId != null && (segment.StartsWith(packageId + ".", StringComparison.OrdinalIgnoreCase)
+            || segment.StartsWith(packageId.Replace('.', '-') + ".", StringComparison.OrdinalIgnoreCase)))
+        {
+            return segment[(packageId.Length + 1)..];
         }
         return segment;
     }
@@ -59,13 +75,15 @@ internal sealed class HelpLinks
         {
             var url = match.Groups["url"].Value;
             if (url.Length == 0 || url.StartsWith("//", StringComparison.Ordinal) || url[0] is '#' or '?'
-                || Uri.TryCreate(url, UriKind.Absolute, out var uri) && !uri.IsFile)
+                || url.StartsWith("/Administration/", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("/LandingPage/", StringComparison.OrdinalIgnoreCase)
+                || !url.StartsWith('/') && Uri.TryCreate(url, UriKind.Absolute, out _))
             {
                 return match.Value;
             }
 
             var split = url.IndexOfAny(['#', '?']);
-            var path = Uri.UnescapeDataString(split < 0 ? url : url[..split]);
+            var path = Uri.UnescapeDataString(split < 0 ? url : url[..split]).Replace('\\', '/');
             var destination = Resolve(original, path);
             if (destination == null)
             {
@@ -73,7 +91,10 @@ internal sealed class HelpLinks
                 Log.Warning(string.Format(CliMessages.HelpUnresolved, target, url));
                 return match.Value;
             }
-            var relative = Relative(target, destination);
+            // MkDocs rewrites Markdown links, but raw HTML is relative to the published page.
+            var relative = match.Groups["prefix"].Value.StartsWith('<')
+                ? Relative(PublishedPath(target), PublishedPath(destination))
+                : Relative(target, destination);
             return match.Groups["prefix"].Value + relative + (split < 0 ? "" : url[split..]) + match.Groups["suffix"].Value;
         });
         // mkdocs-alias runs before Markdown parsing, including in fenced Mermaid and image labels.
@@ -88,6 +109,7 @@ internal sealed class HelpLinks
         {
             return "index.md";
         }
+        string area = original[..original.IndexOf('/')];
         if (!path.StartsWith('/') && !path.Contains('>'))
         {
             var segments = original.Split('/').SkipLast(1).ToList();
@@ -106,11 +128,14 @@ internal sealed class HelpLinks
                     segments.Add(part);
                 }
             }
-            var key = string.Join('/', segments);
-            return files.GetValueOrDefault(key) ?? files.GetValueOrDefault(key + ".md") ?? files.GetValueOrDefault(key + "/index.md");
+            var local = Lookup(string.Join('/', segments));
+            if (local != null || path.Split('/').Contains(".."))
+            {
+                return local;
+            }
+            return Lookup(area + "/" + path);
         }
 
-        string area = original[..original.IndexOf('/')];
         var nodes = path.Split(['/', '>'], StringSplitOptions.RemoveEmptyEntries);
         if (nodes.Length == 0)
         {
@@ -122,7 +147,7 @@ internal sealed class HelpLinks
             area = AreaPrefix + nodes[0].Replace('.', '-');
             nodes = nodes[1..];
         }
-        nodes = nodes.Select(part => StripPrefix(part, area)).ToArray();
+        nodes = nodes.Select(part => StripPrefix(part, area, packageId)).ToArray();
         var keyPath = string.Join('/', nodes);
         if (targets.TryGetValue(keyPath, out var exact))
         {
@@ -162,6 +187,19 @@ internal sealed class HelpLinks
                     && parts[^1].Equals(last, StringComparison.OrdinalIgnoreCase);
         });
         return Unique(candidates.Select(candidate => candidate.Value));
+    }
+
+    private string Lookup(string key) => files.GetValueOrDefault(key) ?? files.GetValueOrDefault(key + ".md")
+        ?? files.GetValueOrDefault(key + "/index.md");
+
+    private static string PublishedPath(string path)
+    {
+        if (!path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+        return path == "index.md" || path.EndsWith("/index.md", StringComparison.OrdinalIgnoreCase)
+            ? path[..^3] + ".html" : path[..^3] + "/index.html";
     }
 
     private static string Unique(IEnumerable<string> candidates)

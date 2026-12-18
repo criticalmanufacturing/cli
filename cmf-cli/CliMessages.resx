@@ -227,6 +227,9 @@
   <data name="HelpCollision" xml:space="preserve">
     <value>Multiple files map to '{0}'. Resolve the collision before conversion.</value>
   </data>
+  <data name="HelpSeparateIndex" xml:space="preserve">
+    <value>Keeping '{0}' alongside the generated landing page. Review '{1}' after conversion.</value>
+  </data>
   <data name="HelpUnresolved" xml:space="preserve">
     <value>{0} – unresolved local link '{1}'. Check the destination manually.</value>
   </data>
