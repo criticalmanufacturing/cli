@@ -62,39 +62,25 @@ renamed or an environment is added, update both registries first.
 
 ## Stable Releases
 
-1. Bump the version:
-   - Run one of:
-     - `npm run bump:feature` (for new features)
-     - `npm run bump:breaking` (for breaking changes)
-     - `npm run bump:patch` (for bug fixes)
-2. Open a PR to the `development` branch.
-3. After merging to `development`, open a PR from `development` to `main` titled:
-   `Release Major.Minor.Patch`
-   - **Important:** Merge (do not rebase) this PR.
-4. After merging to `main`, follow the process to publish to NPM as `@latest`.
-5. Merge back changes from `main` to `development` via another PR.
+1. Create a release branch from the latest `development`. Compute the stable target using the latest version on `main` as the baseline. On the release branch, run `npm run bump:feature`, `npm run bump:breaking`, or `npm run bump:patch` as appropriate to update the version and generate the changelog.
+2. Open `Release Major.Minor.Patch` from the release branch to `main`. Wait for approval and the required checks, including MES 10, 11, and 12 scaffolding. Select **Create a merge commit** to preserve the commits from `development`.
+3. After the release PR merges, open a direct `main` → `development` PR titled `chore: release Major.Minor.Patch` if `main` has release commits missing from `development`. Check ancestry with `git merge-base --is-ancestor origin/main origin/development` after fetching both branches. A zero-file diff is expected when only commit history needs to be synchronized. Use a merge commit titled `chore: release Major.Minor.Patch` and verify ancestry again after merging. The current `development` rules require linear history and permit only rebase merges. The back-merge needs an approved exception for a merge commit. If an exception is unavailable, leave the PR open and retain the existing branch rules.
+4. After the back-merge, publish the stable release from `main` to npm as `@latest` using the process below. Preparing an approved draft is separate from publishing it.
 
 ## Unstable Releases
 
-1. Bump the pre-release version:
-   - Run one of:
-     - `npm run bump:pre:feature`
-     - `npm run bump:pre:breaking`
-     - `npm run bump:pre:patch`
-2. Open a PR to the `development` branch.
-3. After merging, follow the process to publish to NPM as `@next`.
+1. Branch from the latest `development`. Use `npm run bump:pre` to create the next patch prerelease from a stable version or advance an existing numeric prerelease. Use `npm run bump:pre:feature` or `npm run bump:pre:breaking` when the requested prerelease changes the minor or major version.
+2. Open the bump PR to `development`. Use **Rebase and merge** under the current branch rules.
+3. After merging, follow the process below to publish from `development` to npm as `@next`.
 
 ## Publishing to NPM from GitHub
 
-To publish a new version to NPM using GitHub Releases:
-
-1. Go to [GitHub Releases](https://github.com/criticalmanufacturing/cli/releases) and click **Draft a new release**.
+Open [GitHub Releases](https://github.com/criticalmanufacturing/cli/releases) and select **Draft a new release**. Pin the draft to the validated commit with matching CLI, Core, and npm package versions. Generate and review the release notes. Confirm before saving a draft and obtain separate confirmation before publishing. The publishing workflow starts when the GitHub release is published.
 
 ### For Unstable Releases (`@next`)
 - Branch: `development`
 - Tag: Use the bumped version (e.g., `5.5.0-1`)
 - Release title: Use the version (e.g., `5.5.0-1`)
-- Click **Generate Release Notes**
 - Check **Set as a pre-release**
 - Click **Publish release**
 - This triggers the [npm-publish GitHub Action](https://github.com/criticalmanufacturing/cli/actions/workflows/npm-publish.yml) to publish to the `@next` tag.
@@ -103,7 +89,6 @@ To publish a new version to NPM using GitHub Releases:
 - Branch: `main`
 - Tag: Use the bumped version (e.g., `5.5.0`)
 - Release title: Use the version (e.g., `5.5.0`)
-- Click **Generate Release Notes**
 - Check **Set as the latest release**
 - Click **Publish release**
 - This triggers the [npm-publish GitHub Action](https://github.com/criticalmanufacturing/cli/actions/workflows/npm-publish.yml) to publish to the `@latest` tag.
