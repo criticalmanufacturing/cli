@@ -18,6 +18,7 @@ namespace tests.Specs;
 public class UpgradeHelp
 {
     private const string Assets = "/legacy/projects/cmf-docs-area-demo-help/assets/";
+    private const string SkipMessage = "This Help package already uses MkDocs. No conversion is required.";
     private const string Manifest = """{"packageType":"Help","packageId":"Demo.Help","version":"2.3.4","custom":42,"targetLayer":"reference"}""";
 
     private readonly MockFileSystem fs = new(new Dictionary<string, MockFileData>
@@ -247,22 +248,92 @@ public class UpgradeHelp
         fs.File.Delete(Assets + "page.md_template");
         fs.AddFile(Assets + "demo-help.techspec_template", new MockFileData("# Custom spec"));
         fs.AddFile(Assets + "demo-help.guide_template", new MockFileData("# Guide"));
+        CaptureLog(() => new UpgradeHelpCommand(fs).Execute("/legacy", "/new", "Demo", true))
+            .Should().Contain("demo-help.techspec_template")
+            .And.Contain("generateBasedOnTemplates").And.NotContain("demo-help.guide_template");
+    }
+
+    private static string CaptureLog(Action action)
+    {
         using var console = new Spectre.Console.Testing.TestConsole();
         var previous = Log.AnsiConsole;
         var level = Log.Level;
         try
         {
             Log.AnsiConsole = console;
-            Log.Level = LogLevel.Warning;
-            new UpgradeHelpCommand(fs).Execute("/legacy", "/new", "Demo", true);
-            console.Output.Should().Contain("demo-help.techspec_template")
-                .And.Contain("generateBasedOnTemplates").And.NotContain("demo-help.guide_template");
+            Log.Level = LogLevel.Information;
+            action();
+            return console.Output;
         }
         finally
         {
             Log.AnsiConsole = previous;
             Log.Level = level;
         }
+    }
+
+    [Theory]
+    [InlineData("mkdocs.yml", false, false)]
+    [InlineData("mkdocs.yaml", true, true)]
+    public void SkipsStandaloneMkDocsWithoutAnOutputOrProject(string config, bool preview, bool customFolder)
+    {
+        var folder = customFolder ? "manual/pages" : "docs";
+        fs.AddFile("/portal/" + config, new MockFileData("site_name: Example\n" +
+            (customFolder ? "docs_dir: 'manual/pages' # user documentation" : "")));
+        fs.AddFile($"/portal/{folder}/guide/intro.md", new MockFileData("# Introduction"));
+        var before = fs.AllFiles.ToArray();
+        string[] args = preview ? ["/portal", "--dry-run"] : ["/portal"];
+        CaptureLog(() => LayerScaffolding.Invoke(new UpgradeHelpCommand(fs), args))
+            .Should().Contain(SkipMessage);
+        fs.AllFiles.Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void SkipsPreviouslyConvertedPackageEvenWithAnExistingOutput()
+    {
+        ConvertWithTemplate();
+        fs.AddFile("/existing/keep", new MockFileData("unchanged"));
+        var before = fs.AllFiles.ToArray();
+        CaptureLog(() => LayerScaffolding.Invoke(new UpgradeHelpCommand(fs), "/new", "-o", "/existing"))
+            .Should().Contain(SkipMessage);
+        fs.AllFiles.Should().BeEquivalentTo(before);
+        fs.File.ReadAllText("/existing/keep").Should().Be("unchanged");
+    }
+
+    [Theory]
+    [InlineData("site_name: Example", false)]
+    [InlineData("site_name: # missing", true)]
+    [InlineData("site_name: Example\ndocs_dir: missing", true)]
+    [InlineData("site_name: Example\ndocs_dir: ../legacy", true)]
+    public void RejectsIncompleteOrUnsafeMkDocsSites(string config, bool addPage)
+    {
+        fs.AddFile("/portal/mkdocs.yml", new MockFileData(config));
+        if (addPage)
+        {
+            fs.AddFile("/portal/docs/index.md", new MockFileData("# Home"));
+        }
+        Action run = () => new UpgradeHelpCommand(fs).Execute("/portal", "/new", "Demo", false);
+        run.Should().Throw<CliException>();
+        fs.Directory.Exists("/new").Should().BeFalse();
+    }
+
+    [Fact]
+    public void RejectsMixedSourcesAndNonHelpManifestsInsteadOfSkipping()
+    {
+        fs.AddFile("/legacy/mkdocs.yml", new MockFileData("site_name: Example"));
+        fs.AddFile("/legacy/docs/index.md", new MockFileData("# Home"));
+        Action run = () => new UpgradeHelpCommand(fs).Execute("/legacy", "/new", "Demo", false);
+        run.Should().Throw<CliException>().WithMessage("*both MkDocs*Angular*");
+        fs.File.WriteAllText("/legacy/cmfpackage.json", Manifest.Replace("\"Help\"", "\"Data\""));
+        run.Should().Throw<CliException>().WithMessage("*Angular Help*");
+        fs.Directory.Exists("/new").Should().BeFalse();
+    }
+
+    [Fact]
+    public void StillRequiresOutputForAngular()
+    {
+        Action run = () => new UpgradeHelpCommand(fs).Execute("/legacy", null, "Demo", false);
+        run.Should().Throw<CliException>().WithMessage("*--output*");
     }
 
     [Fact]

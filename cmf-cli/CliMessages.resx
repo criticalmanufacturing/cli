@@ -204,10 +204,22 @@
     <comment>0 - Transform source path or cmfpackage.json path; 1 - JSON parser error with line and position in the generated config.json</comment>
   </data>
   <data name="HelpSource" xml:space="preserve">
-    <value>Angular Help package directory.</value>
+    <value>Help package or standalone MkDocs directory. Existing MkDocs sites are skipped.</value>
   </data>
   <data name="HelpOutput" xml:space="preserve">
-    <value>New MkDocs package directory outside the source package.</value>
+    <value>New MkDocs package directory outside the source package. Required for Angular Help.</value>
+  </data>
+  <data name="HelpOutputRequired" xml:space="preserve">
+    <value>Specify --output to convert an Angular Help package.</value>
+  </data>
+  <data name="HelpAlreadyMkDocs" xml:space="preserve">
+    <value>This Help package already uses MkDocs. No conversion is required.</value>
+  </data>
+  <data name="HelpMixedSource" xml:space="preserve">
+    <value>Found both MkDocs configuration and Angular Help assets. Specify a source containing only one documentation format.</value>
+  </data>
+  <data name="HelpIncompleteMkDocs" xml:space="preserve">
+    <value>Incomplete MkDocs site. Check site_name, docs_dir and the presence of Markdown pages.</value>
   </data>
   <data name="HelpProject" xml:space="preserve">
     <value>Project name for docs/&lt;project&gt;. Defaults to the current project.</value>

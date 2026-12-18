@@ -1,10 +1,24 @@
 # upgrade help
 
-Convert an Angular Help package to a separate MkDocs package for MES 12. Run the command from the project directory so the CLI can read the project name, or pass `--project-name` explicitly.
+Convert an Angular Help package to a separate MkDocs package for MES 12. The CLI checks the source format independently of the MES version.
+
+## Existing MkDocs sites
+
+For an existing MkDocs Help package or standalone portal, both normal and `--dry-run` invocations exit successfully (code `0`) and print the following message.
+
+> This Help package already uses MkDocs. No conversion is required.
+
+No project name or output path is required in this case. The command leaves the source and any supplied destination untouched.
+
+```sh
+cmf upgrade help ./DocumentationPortal
+```
+
+The CLI looks for `mkdocs.yml` or `mkdocs.yaml`, a top-level `site_name` and at least one Markdown page in `docs/` or the local directory specified by `docs_dir`. Use simple values for these settings. This check does not run MkDocs or validate the site build. A package manifest, if present, must identify a Help package. Incomplete sites and directories containing both MkDocs configuration and Angular Help assets return an error.
 
 ## Preview and convert
 
-Choose a destination that does not exist, outside the Angular package, under an existing directory. Use physical paths without symbolic links for both the source and destination. Keep the staging copy outside the repository to avoid discovering two packages with the same ID.
+Angular conversion requires `--output`. Run the command from the project directory so the CLI can read the project name, or pass `--project-name` explicitly. Choose a destination that does not exist, outside the Angular package, under an existing directory. Use physical paths without symbolic links for both the source and destination. Keep the staging copy outside the repository to avoid discovering two packages with the same ID.
 
 ```sh
 cmf upgrade help ./Demo.Help --output ../Demo.Help.MkDocs --project-name Demo --dry-run

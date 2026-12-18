@@ -23,6 +23,7 @@ internal sealed class HelpConversion
     private readonly Dictionary<string, string> targets = new(StringComparer.OrdinalIgnoreCase);
     private int excluded;
 
+    internal bool IsMkDocs { get; }
     internal string Output { get; }
     internal string PackageId => (string)manifest["packageId"];
     internal string Version => (string)manifest["version"];
@@ -32,6 +33,42 @@ internal sealed class HelpConversion
         fs = fileSystem;
         this.source = fs.Path.TrimEndingDirectorySeparator(fs.Path.GetFullPath(source));
         this.project = project;
+        if (!fs.Directory.Exists(this.source))
+        {
+            throw InvalidSource();
+        }
+        // A linked source can alias an output ancestor even when the absolute paths differ.
+        for (var directory = fs.DirectoryInfo.New(this.source); directory != null; directory = directory.Parent)
+        {
+            CheckPath(directory);
+        }
+        var path = fs.Path.Combine(this.source, CliConstants.CmfPackageFileName);
+        if (fs.File.Exists(path))
+        {
+            CheckPath(fs.FileInfo.New(path));
+            manifest = ReadManifest(path);
+            if (!string.Equals((string)manifest["packageType"], "Help", StringComparison.OrdinalIgnoreCase))
+            {
+                throw InvalidSource();
+            }
+        }
+
+        // Standalone MkDocs portals may have no package manifest or project configuration.
+        IsMkDocs = HasMkDocsSite();
+        if (IsMkDocs)
+        {
+            return;
+        }
+        if (manifest == null || !fs.Directory.Exists(fs.Path.Combine(this.source, "projects"))
+            || string.IsNullOrWhiteSpace(Version) || Version.StartsWith("--", StringComparison.Ordinal))
+        {
+            throw InvalidSource();
+        }
+        ValidateName("packageId", PackageId);
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            throw new CliException(CliMessages.HelpOutputRequired);
+        }
         Output = fs.Path.TrimEndingDirectorySeparator(fs.Path.GetFullPath(output));
         var parent = fs.DirectoryInfo.New(Output).Parent;
         if (parent == null || !parent.Exists || fs.Directory.Exists(Output) || fs.File.Exists(Output))
@@ -57,27 +94,52 @@ internal sealed class HelpConversion
         {
             throw new CliException(string.Format(CliMessages.HelpCollision, "docs/" + project));
         }
-        var path = fs.Path.Combine(this.source, CliConstants.CmfPackageFileName);
-        if (!fs.File.Exists(path) || !fs.Directory.Exists(fs.Path.Combine(this.source, "projects")))
+    }
+
+    private bool HasMkDocsSite()
+    {
+        var config = new[] { "mkdocs.yml", "mkdocs.yaml" }
+            .Select(name => fs.Path.Combine(source, name)).FirstOrDefault(fs.File.Exists);
+        if (config == null)
         {
-            throw InvalidSource();
+            return false;
         }
-        // A linked source can alias an output ancestor even when the absolute paths differ.
-        for (var directory = fs.DirectoryInfo.New(this.source); directory != null; directory = directory.Parent)
+        CheckPath(fs.FileInfo.New(config));
+        if (AssetFolders().Any())
         {
-            if (IsLink(directory))
+            throw new CliException(CliMessages.HelpMixedSource);
+        }
+
+        // Read only the site markers, without executing any MkDocs plugins or YAML tags.
+        var lines = fs.File.ReadAllLines(config);
+        string Setting(string key) => lines.FirstOrDefault(line => line.StartsWith(key + ":", StringComparison.Ordinal))
+            ?[(key.Length + 1)..].Split('#', 2)[0].Trim().Trim('"', '\'');
+        var folder = Setting("docs_dir") ?? "docs";
+        if (string.IsNullOrWhiteSpace(Setting("site_name")) || string.IsNullOrWhiteSpace(folder)
+            || fs.Path.IsPathRooted(folder))
+        {
+            throw new CliException(CliMessages.HelpIncompleteMkDocs);
+        }
+        var docs = fs.DirectoryInfo.New(source);
+        foreach (var part in folder.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part == ".")
             {
-                throw new CliException(string.Format(CliMessages.HelpUnsafe, directory.FullName));
+                continue;
             }
+            ValidateName("docs_dir", part);
+            docs = fs.DirectoryInfo.New(fs.Path.Combine(docs.FullName, part));
+            if (!docs.Exists)
+            {
+                throw new CliException(CliMessages.HelpIncompleteMkDocs);
+            }
+            CheckPath(docs);
         }
-        CheckPath(fs.FileInfo.New(path));
-        manifest = ReadManifest(path);
-        if (!string.Equals((string)manifest["packageType"], "Help", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrWhiteSpace(Version) || Version.StartsWith("--", StringComparison.Ordinal))
+        if (docs.FullName == source || !EnumerateAssets(docs).Any(IsPage))
         {
-            throw InvalidSource();
+            throw new CliException(CliMessages.HelpIncompleteMkDocs);
         }
-        ValidateName("packageId", PackageId);
+        return true;
     }
 
     private JObject ReadManifest(string path)
@@ -99,9 +161,13 @@ internal sealed class HelpConversion
         }
     }
 
-    internal void Plan(string tenant)
+    private IEnumerable<(string Area, IDirectoryInfo Assets)> AssetFolders()
     {
         var projects = fs.DirectoryInfo.New(fs.Path.Combine(source, "projects"));
+        if (!projects.Exists)
+        {
+            yield break;
+        }
         CheckPath(projects);
         foreach (var area in projects.GetDirectories().OrderBy(d => d.Name, StringComparer.Ordinal))
         {
@@ -109,8 +175,16 @@ internal sealed class HelpConversion
             var assets = fs.DirectoryInfo.New(fs.Path.Combine(area.FullName, "assets"));
             if (assets.Exists)
             {
-                MapArea(area.Name, assets);
+                yield return (area.Name, assets);
             }
+        }
+    }
+
+    internal void Plan(string tenant)
+    {
+        foreach (var (area, assets) in AssetFolders())
+        {
+            MapArea(area, assets);
         }
         if (!targets.Keys.Any(IsPage))
         {

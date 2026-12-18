@@ -29,7 +29,7 @@ public class UpgradeHelpCommand : TemplateCommand
         // The default help also lists the positional arguments of the separate legacy upgrade action.
         cmd.Add(new HelpOption { Action = new Usage() });
         var source = new Argument<string>("packagePath") { Description = CliMessages.HelpSource };
-        var output = new Option<string>("--output", "-o") { Required = true, Description = CliMessages.HelpOutput };
+        var output = new Option<string>("--output", "-o") { Description = CliMessages.HelpOutput };
         var project = new Option<string>("--project-name") { Description = CliMessages.HelpProject };
         var preview = new Option<bool>("--dry-run") { Description = CliMessages.HelpPreview };
         cmd.Add(source);
@@ -52,7 +52,7 @@ public class UpgradeHelpCommand : TemplateCommand
             var command = parseResult.CommandResult.Command;
             var writer = parseResult.InvocationConfiguration.Output;
             writer.WriteLine(command.Description);
-            writer.WriteLine("cmf upgrade help <packagePath> --output <newPackagePath> [--project-name <name>] [--dry-run]");
+            writer.WriteLine("cmf upgrade help <packagePath> [--output <newPackagePath>] [--project-name <name>] [--dry-run]");
             writer.WriteLine($"  <packagePath>    {CliMessages.HelpSource}");
             foreach (var option in command.Options)
             {
@@ -65,6 +65,11 @@ public class UpgradeHelpCommand : TemplateCommand
     internal void Execute(string source, string output, string project, bool dryRun, string tenant = null)
     {
         var conversion = new HelpConversion(fileSystem, source, output, project);
+        if (conversion.IsMkDocs)
+        {
+            Log.Information(CliMessages.HelpAlreadyMkDocs);
+            return;
+        }
         conversion.Plan(tenant);
         if (dryRun)
         {
