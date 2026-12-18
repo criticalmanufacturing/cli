@@ -38,8 +38,9 @@ public class UpgradeHelpCommand : TemplateCommand
         cmd.Add(preview);
         cmd.SetAction(result =>
         {
+            var config = ExecutionContext.Instance.ProjectConfig;
             Execute(result.GetValue(source), result.GetValue(output),
-                result.GetValue(project) ?? ExecutionContext.Instance.ProjectConfig?.ProjectName, result.GetValue(preview));
+                result.GetValue(project) ?? config?.ProjectName, result.GetValue(preview), config?.Tenant);
             return Task.FromResult(0);
         });
     }
@@ -61,10 +62,10 @@ public class UpgradeHelpCommand : TemplateCommand
         }
     }
 
-    internal void Execute(string source, string output, string project, bool dryRun)
+    internal void Execute(string source, string output, string project, bool dryRun, string tenant = null)
     {
         var conversion = new HelpConversion(fileSystem, source, output, project);
-        conversion.Plan();
+        conversion.Plan(tenant);
         if (dryRun)
         {
             return;

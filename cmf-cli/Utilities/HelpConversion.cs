@@ -47,10 +47,28 @@ internal sealed class HelpConversion
         }
 
         ValidateName("--project-name", project);
+        if (project.Equals("assets", StringComparison.OrdinalIgnoreCase)
+            || project.StartsWith('.')
+            || project.Equals("index.html", StringComparison.OrdinalIgnoreCase)
+            || project.Equals("404.html", StringComparison.OrdinalIgnoreCase)
+            || project.Equals("sitemap.xml", StringComparison.OrdinalIgnoreCase)
+            || project.Equals("sitemap.xml.gz", StringComparison.OrdinalIgnoreCase)
+            || project.Equals("index.md", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new CliException(string.Format(CliMessages.HelpCollision, "docs/" + project));
+        }
         var path = fs.Path.Combine(this.source, CliConstants.CmfPackageFileName);
         if (!fs.File.Exists(path) || !fs.Directory.Exists(fs.Path.Combine(this.source, "projects")))
         {
             throw InvalidSource();
+        }
+        // A linked source can alias an output ancestor even when the absolute paths differ.
+        for (var directory = fs.DirectoryInfo.New(this.source); directory != null; directory = directory.Parent)
+        {
+            if (IsLink(directory))
+            {
+                throw new CliException(string.Format(CliMessages.HelpUnsafe, directory.FullName));
+            }
         }
         CheckPath(fs.FileInfo.New(path));
         manifest = ReadManifest(path);
@@ -81,7 +99,7 @@ internal sealed class HelpConversion
         }
     }
 
-    internal void Plan()
+    internal void Plan(string tenant)
     {
         var projects = fs.DirectoryInfo.New(fs.Path.Combine(source, "projects"));
         CheckPath(projects);
@@ -94,22 +112,20 @@ internal sealed class HelpConversion
                 MapArea(area.Name, assets);
             }
         }
-        if (files.Count == 0)
+        if (!targets.Keys.Any(IsPage))
         {
             throw InvalidSource();
         }
 
-        foreach (var target in targets.Keys)
+        if (targets.ContainsKey("assets"))
         {
-            for (int i = target.IndexOf('/'); i >= 0; i = target.IndexOf('/', i + 1))
-            {
-                if (targets.ContainsKey(target[..i]))
-                {
-                    throw new CliException(string.Format(CliMessages.HelpCollision, target[..i]));
-                }
-            }
+            throw new CliException(string.Format(CliMessages.HelpCollision, "assets"));
         }
-        var links = new HelpLinks(files, PackageId);
+        var links = new HelpLinks(files, PackageId, tenant);
+        if (!targets.ContainsKey("index.md"))
+        {
+            Log.Warning(CliMessages.HelpMissingHome);
+        }
         foreach (var (target, original) in targets.Where(entry => IsPage(entry.Key)))
         {
             var text = fs.File.ReadAllText(SourcePath(original), new UTF8Encoding(false, true));
@@ -119,7 +135,9 @@ internal sealed class HelpConversion
             excluded, links.Unresolved));
     }
 
-    private static bool IsPage(string path) => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsPage(string path) => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith(".markdown", StringComparison.Ordinal) || path.EndsWith(".mdown", StringComparison.Ordinal)
+        || path.EndsWith(".mkdn", StringComparison.Ordinal) || path.EndsWith(".mkd", StringComparison.Ordinal);
     private static bool IsLink(IFileSystemInfo item) => item.Attributes.HasFlag(FileAttributes.ReparsePoint);
 
     private static void CheckPath(IFileSystemInfo item)
@@ -153,11 +171,7 @@ internal sealed class HelpConversion
     private void MapArea(string area, IDirectoryInfo assets)
     {
         var paths = EnumerateAssets(assets).ToList();
-        if (!paths.Any(IsPage))
-        {
-            return;
-        }
-
+        var sourcePages = paths.Where(IsPage).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in paths)
         {
@@ -170,8 +184,17 @@ internal sealed class HelpConversion
         foreach (var path in paths.OrderBy(path => fs.Path.GetFileName(path) == "index.md"))
         {
             var name = fs.Path.GetFileName(path);
-            if (name == ".gitkeep" || name.Equals("__generatedMenuItems.json", StringComparison.OrdinalIgnoreCase)
-                || name.EndsWith("_template", StringComparison.Ordinal))
+            if (name.EndsWith("_template", StringComparison.Ordinal))
+            {
+                var generated = path[..^"_template".Length] + ".md";
+                if (name != "_template" && !sourcePages.Contains(generated))
+                {
+                    Log.Warning(string.Format(CliMessages.HelpMissingPage, area + "/" + path, generated));
+                }
+                excluded++;
+                continue;
+            }
+            if (name == ".gitkeep" || name.Equals("__generatedMenuItems.json", StringComparison.OrdinalIgnoreCase))
             {
                 excluded++;
                 continue;
@@ -182,10 +205,23 @@ internal sealed class HelpConversion
             {
                 ValidateName("asset", part);
             }
-            var target = string.Join('/', parts);
-            if (IsPage(path) && (folders.Contains(path[..^3]) || HelpLinks.TemplateSections.Contains(target[..^3])))
+            // Preserve complete filenames such as guide.md in an area named guide.
+            if (parts[^1] != name && !parts[^1].Contains('.'))
             {
-                target = target[..^3] + "/index.md";
+                parts[^1] = name;
+            }
+            var target = string.Join('/', parts);
+            if (target.Equals("releasenotes/packagetemplate", StringComparison.OrdinalIgnoreCase))
+            {
+                excluded++;
+                continue;
+            }
+            if (IsPage(path))
+            {
+                // MkDocs only recognizes the lowercase Markdown extension.
+                var stem = target[..target.LastIndexOf('.')];
+                target = folders.Contains(path[..path.LastIndexOf('.')]) || HelpLinks.TemplateSections.Contains(stem)
+                    ? stem + "/index.md" : stem + fs.Path.GetExtension(target).ToLowerInvariant();
             }
             var original = area + "/" + path;
             if (name == "index.md" && targets.TryGetValue(target, out var previous)
@@ -201,7 +237,7 @@ internal sealed class HelpConversion
                 target = target[..^name.Length] + "legacy-index.md";
                 Log.Warning(string.Format(CliMessages.HelpSeparateIndex, original, target));
             }
-            if (parts[^1].Equals(".pages", StringComparison.OrdinalIgnoreCase) || !targets.TryAdd(target, original) || !files.TryAdd(original, target))
+            if (parts.Contains(".pages", StringComparer.OrdinalIgnoreCase) || !targets.TryAdd(target, original) || !files.TryAdd(original, target))
             {
                 throw new CliException(string.Format(CliMessages.HelpCollision, target));
             }

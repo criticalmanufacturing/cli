@@ -230,6 +230,12 @@
   <data name="HelpSeparateIndex" xml:space="preserve">
     <value>Keeping '{0}' alongside the generated landing page. Review '{1}' after conversion.</value>
   </data>
+  <data name="HelpMissingHome" xml:space="preserve">
+    <value>No source home page was found. Review the sample content in the generated project index.md before publishing.</value>
+  </data>
+  <data name="HelpMissingPage" xml:space="preserve">
+    <value>'{0}' has no generated page '{1}'. Run 'cmf build help generateBasedOnTemplates' in the Angular Help package and review the result before converting.</value>
+  </data>
   <data name="HelpUnresolved" xml:space="preserve">
     <value>{0} – unresolved local link '{1}'. Check the destination manually.</value>
   </data>

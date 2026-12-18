@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Cmf.CLI.Commands;
+using Cmf.CLI.Core;
 using Cmf.CLI.Core.Objects;
 using Cmf.CLI.Utilities;
 using FluentAssertions;
@@ -12,6 +14,7 @@ using Xunit;
 
 namespace tests.Specs;
 
+[Collection("Temporary CLI project")]
 public class UpgradeHelp
 {
     private const string Assets = "/legacy/projects/cmf-docs-area-demo-help/assets/";
@@ -114,6 +117,155 @@ public class UpgradeHelp
     }
 
     [Fact]
+    public void ResolvesQualifiedLinksWithinTheRequestedAreaAndSection()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cmf-docs-area-red/red.index.md"] = "index.md",
+            ["cmf-docs-area-red/red.techspec/01_topic.md"] = "techspec/01_topic.md",
+            ["cmf-docs-area-red/red.guide/topic.md"] = "guide/topic.md",
+            ["cmf-docs-area-blue/blue.lockout.md"] = "lockout.md"
+        });
+        const string input = """
+            [Right](/red/red.techspec>topic) [Other](/blue/blue.lockout)
+            [Home](/red/index) [Root](/index)
+            [Wrong area](/red/red.lockout) [Wrong section](/red/red.missing>topic)
+            [Application](/Billing/lockout)
+            """;
+
+        links.Convert(input, "cmf-docs-area-red/red.index.md", "index.md").Should()
+            .Contain("[Right](techspec/01_topic.md) [Other](lockout.md)")
+            .And.Contain("[Home](index.md) [Root](index.md)")
+            .And.Contain("[Wrong area](/red/red.lockout) [Wrong section](/red/red.missing>topic)")
+            .And.Contain("[Application](/Billing/lockout)");
+        links.Unresolved.Should().Be(3);
+    }
+
+    [Fact]
+    public void HonorsGeneratedPrefixesAndDoesNotInterpretSectionIdsAsAreaNames()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cmf-docs-area-main/main.index.md"] = "index.md",
+            ["cmf-docs-area-main/main.ops/setup.md"] = "ops/setup.md",
+            ["cmf-docs-area-ops/ops.setup.md"] = "setup.md",
+            ["cmf-docs-area-main/main.guide/reset-all.md"] = "guide/reset-all.md",
+            ["cmf-docs-area-main/main.guide/factory_restart.md"] = "guide/factory_restart.md",
+            ["cmf-docs-area-main/main.techspec/tools-feat/start-feat.md"] = "techspec/tools-feat/start-feat.md",
+            ["cmf-docs-area-main/main.guide/start.md"] = "guide/start.md"
+        }, "Demo.Help", "Demo.Legacy");
+        const string input = """
+            [Legacy](/Demo.Legacy/ops>setup) [Package](/demo-help/demo-help.ops>setup)
+            [Section](/ops>setup) [Area](/ops/setup)
+            [Feature](/main/main.techspec>tools>start)
+            [Reset](/main/main.guide>reset) [Restart](/main/main.guide>restart)
+            """;
+        links.Convert(input, "cmf-docs-area-main/main.index.md", "index.md").Should()
+            .Contain("[Legacy](ops/setup.md) [Package](ops/setup.md)")
+            .And.Contain("[Section](ops/setup.md) [Area](setup.md)")
+            .And.Contain("[Feature](techspec/tools-feat/start-feat.md)")
+            .And.Contain("[Reset](/main/main.guide>reset) [Restart](/main/main.guide>restart)");
+        links.Unresolved.Should().Be(2);
+    }
+
+    [Fact]
+    public void PrefersExactSourcePathsWhenThePackagePrefixIsAlsoAnArea()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cmf-docs-area-extra/extra.index.md"] = "index.md",
+            ["cmf-docs-area-extra/guide/setup.md"] = "guide/setup.md",
+            ["cmf-docs-area-extra/extra.ops/check.md"] = "ops/check.md",
+            ["cmf-docs-area-demo-help/demo-help.guide/01_setup.md"] = "guide/01_setup.md",
+            ["cmf-docs-area-demo-help/demo-help.ops/start.md"] = "ops/start.md"
+        }, "Demo.Help");
+        const string input = """
+            [Setup](/demo-help/guide>setup) [Check](/demo-help/extra.ops>check)
+            [Start](/demo-help/demo-help.ops>start)
+            """;
+        links.Convert(input, "cmf-docs-area-extra/extra.index.md", "index.md").Should()
+            .Contain("[Setup](guide/setup.md) [Check](ops/check.md)")
+            .And.Contain("[Start](ops/start.md)");
+        links.Unresolved.Should().Be(0);
+    }
+
+    [Fact]
+    public void ConvertsAlternateMarkdownExtensionsAndOnlyRewritesActualHtmlAttributes()
+    {
+        fs.AddFile(Assets + "demo-help.guide/more.markdown", new MockFileData("""
+            {{macro}}
+            <a data-href="info" href="../demo-help.index.md">Home</a>
+            <img data-src="preview" src="../images/logo.png">
+            """));
+        ConvertWithTemplate();
+        fs.File.ReadAllText("/new/docs/Demo/guide/more.markdown").Should()
+            .Contain("render_macros: false")
+            .And.Contain("""<a data-href="info" href="../../index.html">""")
+            .And.Contain("""<img data-src="preview" src="../../images/Logo.png">""");
+    }
+
+    [Fact]
+    public void PreservesSharedAssetsAndOnlyExcludesTheReleaseNotesGeneratorFile()
+    {
+        fs.AddFile("/legacy/projects/cmf-docs-area-shared/assets/pic.png", new MockFileData("picture"));
+        fs.AddFile(Assets + "demo-help.releasenotes/packagetemplate", new MockFileData("@PackageId@"));
+        fs.AddFile(Assets + "custom/packagetemplate", new MockFileData("keep"));
+        fs.File.WriteAllText(Assets + "demo-help.index.md", "![Shared](/shared/pic.png)");
+        ConvertWithTemplate();
+
+        fs.File.ReadAllText("/new/docs/Demo/index.md").Should().Be("![Shared](pic.png)");
+        fs.File.ReadAllText("/new/docs/Demo/pic.png").Should().Be("picture");
+        fs.File.Exists("/new/docs/Demo/releasenotes/packagetemplate").Should().BeFalse();
+        fs.File.ReadAllText("/new/docs/Demo/custom/packagetemplate").Should().Be("keep");
+    }
+
+    [Fact]
+    public void KeepsCompleteFileNamesThatMatchTheAreaId()
+    {
+        fs.AddFile(Assets + "demo-help.MD", new MockFileData("![Logo](demo-help.png)"));
+        fs.AddFile(Assets + "demo-help.png", new MockFileData("image"));
+        ConvertWithTemplate();
+
+        fs.File.ReadAllText("/new/docs/Demo/demo-help.md").Should().Be("![Logo](demo-help.png)");
+        fs.File.ReadAllText("/new/docs/Demo/demo-help.png").Should().Be("image");
+    }
+
+    [Fact]
+    public void RejectsPackagesContainingOnlyAssets()
+    {
+        foreach (var path in fs.AllFiles.Where(path => path.EndsWith(".md")).ToList())
+        {
+            fs.File.Delete(path);
+        }
+        Action preview = () => new UpgradeHelpCommand(fs).Execute("/legacy", "/new", "Demo", true);
+        preview.Should().Throw<CliException>().WithMessage("*Angular Help*");
+    }
+
+    [Fact]
+    public void WarnsWhenANamedTemplateHasNoGeneratedPage()
+    {
+        fs.File.Delete(Assets + "page.md_template");
+        fs.AddFile(Assets + "demo-help.techspec_template", new MockFileData("# Custom spec"));
+        fs.AddFile(Assets + "demo-help.guide_template", new MockFileData("# Guide"));
+        using var console = new Spectre.Console.Testing.TestConsole();
+        var previous = Log.AnsiConsole;
+        var level = Log.Level;
+        try
+        {
+            Log.AnsiConsole = console;
+            Log.Level = LogLevel.Warning;
+            new UpgradeHelpCommand(fs).Execute("/legacy", "/new", "Demo", true);
+            console.Output.Should().Contain("demo-help.techspec_template")
+                .And.Contain("generateBasedOnTemplates").And.NotContain("demo-help.guide_template");
+        }
+        finally
+        {
+            Log.AnsiConsole = previous;
+            Log.Level = level;
+        }
+    }
+
+    [Fact]
     public void RejectsWrongPackageType()
     {
         fs.File.WriteAllText("/legacy/cmfpackage.json", Manifest.Replace("\"Help\"", "\"Data\""));
@@ -141,11 +293,58 @@ public class UpgradeHelp
         fs.Directory.Exists("/new").Should().BeFalse();
     }
 
+    private sealed class SymlinkFactAttribute : FactAttribute
+    {
+        public SymlinkFactAttribute()
+        {
+            if (OperatingSystem.IsWindows()) Skip = "Creating Windows symlinks requires extra privileges.";
+        }
+    }
+
+    [SymlinkFact]
+    public void RejectsSourceAndAncestorAliasesThatHideOutputInsideTheSource()
+    {
+        var disk = new FileSystem();
+        var root = disk.Directory.CreateTempSubdirectory("cmf-help-links-");
+        try
+        {
+            var parent = root.CreateSubdirectory("parent");
+            var source = parent.CreateSubdirectory("legacy");
+            var assets = source.CreateSubdirectory("projects/demo/assets");
+            disk.File.WriteAllText(disk.Path.Combine(source.FullName, "cmfpackage.json"), Manifest);
+            disk.File.WriteAllText(disk.Path.Combine(assets.FullName, "index.md"), "# Home");
+            var direct = disk.Path.Combine(root.FullName, "alias");
+            var ancestor = disk.Path.Combine(root.FullName, "alias-parent");
+            disk.Directory.CreateSymbolicLink(direct, source.FullName);
+            disk.Directory.CreateSymbolicLink(ancestor, parent.FullName);
+
+            var output = disk.Path.Combine(source.FullName, "converted");
+            foreach (var input in new[] { direct, disk.Path.Combine(ancestor, "legacy") })
+            {
+                var command = new UpgradeHelpCommand(disk);
+                Action preview = () => command.Execute(input, output, "Demo", true);
+                Action write = () => command.Execute(input, output, "Demo", false);
+                preview.Should().Throw<CliException>().WithMessage("*symbolic link*alias*");
+                write.Should().Throw<CliException>().WithMessage("*symbolic link*alias*");
+                disk.Directory.Exists(output).Should().BeFalse();
+            }
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
     [Theory]
     [InlineData("/legacy/new", "Demo")]
     [InlineData("/legacy", "Demo")]
     [InlineData("/new", "..")]
     [InlineData("/new", "a/b")]
+    [InlineData("/new", "index.html")]
+    [InlineData("/new", "404.html")]
+    [InlineData("/new", "sitemap.xml")]
+    [InlineData("/new", "sitemap.xml.gz")]
+    [InlineData("/new", ".demo")]
     [InlineData("/new", null)]
     public void RejectsUnsafeDestinations(string output, string project)
     {
@@ -161,7 +360,7 @@ public class UpgradeHelp
         fs.AddFile(Assets + "index.md", new MockFileData("# Original home"));
         fs.AddFile(Assets + "demo-help.guide/index.md", new MockFileData("# Original guide"));
         fs.File.WriteAllText(Assets + "demo-help.guide.md", """
-            [Home](demo-help.index.md) [Original](index.md)
+            [Home](demo-help.index.md) [Original](index.md) [Absolute](/demo-help/index.md)
             [Details](demo-help.guide/index.md)
             """);
         ConvertWithTemplate();
@@ -170,7 +369,8 @@ public class UpgradeHelp
         fs.File.ReadAllText("/new/docs/Demo/legacy-index.md").Should().Be("# Original home");
         fs.File.ReadAllText("/new/docs/Demo/guide/legacy-index.md").Should().Be("# Original guide");
         fs.File.ReadAllText("/new/docs/Demo/guide/index.md").Should()
-            .Contain("[Home](../index.md) [Original](../legacy-index.md)").And.Contain("[Details](legacy-index.md)");
+            .Contain("[Home](../index.md) [Original](../legacy-index.md) [Absolute](../legacy-index.md)")
+            .And.Contain("[Details](legacy-index.md)");
     }
 
     [Fact]
@@ -215,8 +415,55 @@ public class UpgradeHelp
         links.Unresolved.Should().Be(1);
     }
 
+    [Fact]
+    public void UsesMkDocsPublishedNamesForHtmlLinks()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["demo/index.md"] = "index.md",
+            ["demo/guide/README.md"] = "guide/README.md",
+            ["demo/sub/Index.md"] = "sub/Index.md"
+        });
+        const string source = """<a href="guide/README.md">Guide</a> <a href="sub/Index.md">Sub</a>""";
+        links.Convert(source, "demo/index.md", "index.md").Should()
+            .Be("""<a href="guide/index.html">Guide</a> <a href="sub/Index/index.html">Sub</a>""");
+    }
+
+    [Fact]
+    public void RewritesReferenceDefinitionsAndBalancedPathsOutsideCode()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["demo/index.md"] = "index.md",
+            ["demo/demo.ops/pic(1).png"] = "ops/pic(1).png",
+            ["demo/demo.ops/manual(v(2)).pdf"] = "ops/manual(v(2)).pdf",
+            ["demo/demo.ops/user guide.pdf"] = "ops/user guide.pdf"
+        });
+        const string input = """
+            ![Photo][img] ![Inline](demo.ops/pic(1).png)
+            [Manual](demo.ops/manual(v(2)).pdf) [Guide][doc]
+
+            [img]: demo.ops/pic(1).png?v=1#full "Photo"
+            [doc]: <demo.ops/user guide.pdf>
+            ```md
+            [example]: demo.ops/pic(1).png
+            ```
+            """;
+        links.Convert(input, "demo/index.md", "index.md").Should()
+            .Contain("![Photo][img] ![Inline](ops/pic%281%29.png)")
+            .And.Contain("[Manual](ops/manual%28v%282%29%29.pdf) [Guide][doc]")
+            .And.Contain("[img]: ops/pic%281%29.png?v=1#full \"Photo\"")
+            .And.Contain("[doc]: <ops/user%20guide.pdf>")
+            .And.Contain("[example]: demo.ops/pic(1).png");
+        links.Unresolved.Should().Be(0);
+    }
+
     [Theory]
     [InlineData("legacy-index.md")]
+    [InlineData("README.md")]
+    [InlineData("index.html")]
+    [InlineData("faq/README.md")]
+    [InlineData("assets")]
     [InlineData("guide/index.md")]
     [InlineData("IMAGES/logo.PNG")]
     public void RefusesConflictingTargetsBeforeWriting(string name)
@@ -224,6 +471,8 @@ public class UpgradeHelp
         fs.AddFile(Assets + "index.md", new MockFileData("Original"));
         fs.AddFile(Assets + name, new MockFileData("different"));
         var command = new UpgradeHelpCommand(fs);
+        Action preview = () => command.Execute("/legacy", "/new", "Demo", true);
+        preview.Should().Throw<CliException>().WithMessage("*Multiple files*");
         Action run = () => command.Execute("/legacy", "/new", "Demo", false);
         run.Should().Throw<CliException>().WithMessage("*Multiple files*");
         fs.Directory.Exists("/new").Should().BeFalse();
