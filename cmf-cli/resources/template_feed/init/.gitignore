@@ -270,5 +270,10 @@ Tests/packages/
 
 Package/
 Dependencies/
+
+# Local stack state and credentials. Commit shared Compose files and .localenv/.env.
+# The stack's .localenv/.gitignore handles package downloads and their placeholders.
 .localenv/session.json
 .localenv/envmanager/.env
+.localenv/secrets.env
+.localenv/generated/

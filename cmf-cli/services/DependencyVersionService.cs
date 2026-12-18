@@ -39,6 +39,9 @@ public interface IDependencyVersionService
     /// <returns>String representing the Node.js version</returns>
     string Node(SemanticVersion productVersion);
 
+    /// <summary>Returns the peer versions required by the IoT controller and LBOs.</summary>
+    (string Moment, string Inversify) IoTTaskLibrary(SemanticVersion productVersion);
+
     /// <summary>
     /// Returns the expected Angular CLI major version for the given product version
     /// </summary>
@@ -109,6 +112,10 @@ public class DependencyVersionService : IDependencyVersionService
             : productVersion.Major >= 11 
                 ? NODE20 
                 :  NODE18;
+
+    public (string Moment, string Inversify) IoTTaskLibrary(SemanticVersion productVersion) =>
+        (productVersion.Major >= 12 ? "2.30.1" : "2.29.4",
+         productVersion.Major >= 11 ? "6.0.2" : "6.0.1");
 
     public AngularDeps Angular(SemanticVersion productVersion) =>
         productVersion.Major switch

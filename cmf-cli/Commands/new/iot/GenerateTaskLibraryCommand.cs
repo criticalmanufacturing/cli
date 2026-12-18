@@ -119,6 +119,8 @@ namespace Cmf.CLI.Commands.New.IoT
             List<string> dependsOnScope, List<string> mandatoryForScope, List<string> dependsOnProtocol, List<string> mandatoryForProtocol)
         {
             var mesVersion = ExecutionContext.Instance.ProjectConfig.MESVersion;
+            var versions = ExecutionContext.ServiceProvider.GetRequiredService<IDependencyVersionService>();
+            var peers = versions.IoTTaskLibrary(mesVersion);
             Log.Debug($"Creating IoT Task Library Package at {workingDir}");
 
             var args = new List<string>();
@@ -126,7 +128,9 @@ namespace Cmf.CLI.Commands.New.IoT
             {
                 "--directoryName", dirName,
                 "--npmRegistry", ExecutionContext.Instance.ProjectConfig.NPMRegistry.ToString(),
-                "--nodeVersion", ExecutionContext.ServiceProvider.GetService<IDependencyVersionService>().Node(ExecutionContext.Instance.ProjectConfig.MESVersion),
+                "--nodeVersion", versions.Node(mesVersion),
+                "--momentVersion", peers.Moment,
+                "--inversifyVersion", peers.Inversify,
                 "--identifier", identifier,
                 "--identifierLower", identifier.Replace(" ", "").ToLower().Trim(),
                 "--packageName", fullPackageName,

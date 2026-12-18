@@ -622,7 +622,14 @@ namespace tests.Specs
                 });
                 projectJson.Should().NotContain("<%=", "all template placeholders must be resolved");
                 File.ReadAllText("global.json").Should().Contain(expectedSdk);
-                File.ReadAllText("NuGet.Config").Should().Contain(project["NuGetRegistry"].Value<string>());
+                const string lboSource = "Libs/LBOs/NetStandard/Packages";
+                File.ReadAllText("NuGet.Config").Should().Contain(project["NuGetRegistry"].Value<string>())
+                    .And.Contain($"value=\"{lboSource}\"");
+                File.Exists(Path.Combine(lboSource, ".gitkeep")).Should().BeTrue();
+                File.ReadAllLines(".gitignore").Should().Contain(new[]
+                {
+                    ".localenv/session.json", ".localenv/envmanager/.env", ".localenv/secrets.env", ".localenv/generated/"
+                });
                 File.ReadAllText(".devcontainer/devcontainer.json").Should().Contain($"devcontainer:{NuGetVersion.Parse(mesVersion).Major}");
                 JObject.Parse(File.ReadAllText(".devcontainer/devcontainer.json"))["forwardPorts"]
                     .Values<int>().Should().Equal(80, 443, 1433);

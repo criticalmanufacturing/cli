@@ -36,6 +36,16 @@
       "datatype": "string",
       "replaces": "<%= $CLI_PARAM_nodeVersion %>"
     },
+    "momentVersion": {
+      "type": "parameter",
+      "datatype": "string",
+      "replaces": "<%= $CLI_PARAM_momentVersion %>"
+    },
+    "inversifyVersion": {
+      "type": "parameter",
+      "datatype": "string",
+      "replaces": "<%= $CLI_PARAM_inversifyVersion %>"
+    },
     "identifier": {
       "type": "parameter",
       "datatype": "string",
