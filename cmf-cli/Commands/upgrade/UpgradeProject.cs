@@ -124,6 +124,7 @@ internal sealed class UpgradeProject(IFileSystem fs)
         var props = UpgradeDependencies.FrameworkProps(staged, files, projects,
             versions.DotNetTargetFramework(source), versions.DotNetTargetFramework(target));
         var frameworkChanges = projects.Concat(props).Where(templates.UpdateFramework).ToArray();
+        var locks = new UpgradeNpmLocks(staged, target, report);
         foreach (var file in files.Where(file => file.Name == "package.json"))
         {
             var folder = file.Directory;
@@ -139,7 +140,12 @@ internal sealed class UpgradeProject(IFileSystem fs)
             if (type is not (PackageType.HTML or PackageType.Presentation or PackageType.IoT) &&
                 !(owners.ContainsKey(folder.FullName) && type is (PackageType.Root or PackageType.Generic) && !angular))
                 continue;
-            var changed = templates.UpdateNpm(file);
+            var pins = templates.UpdateNpm(file, type, name =>
+            {
+                var path = fs.Path.GetRelativePath(staged.FullName, file.FullName);
+                report?.Review("INDEPENDENT_DEPENDENCY", path, name);
+                Log.Warning(string.Format(CliMessages.UpgradeDependencyReview, name, path, target));
+            });
             if (angular && type is PackageType.HTML or PackageType.Presentation)
             {
                 var original = fs.DirectoryInfo.New(fs.Path.Join(root.FullName, fs.Path.GetRelativePath(staged.FullName, folder.FullName)));
@@ -150,14 +156,8 @@ internal sealed class UpgradeProject(IFileSystem fs)
                     new UpgradeUi(fs, versions).Execute(original, folder, source, target);
                 });
             }
-            else if (changed && fs.File.Exists(fs.Path.Join(folder.FullName, "package-lock.json")))
-            {
-                migrations.Add(() =>
-                {
-                    report?.Enter("npm");
-                    UpgradeNpm.Run(folder, "npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund");
-                });
-            }
+            else if (pins.Count > 0)
+                locks.Add(folder, pins);
         }
 
         if (projects.Length > 0)
@@ -169,6 +169,7 @@ internal sealed class UpgradeProject(IFileSystem fs)
         }
         foreach (var migrate in migrations)
             migrate();
+        locks.Refresh();
 
         report?.Enter("publish");
         var changes = workspace.Publish(report);

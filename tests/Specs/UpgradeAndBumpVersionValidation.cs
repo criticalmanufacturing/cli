@@ -676,6 +676,57 @@ public class UpgradeAndBumpVersionValidation : IDisposable
     }
 
     [Fact]
+    public void UpgradeTo_UpdatesOnlyExactPlatformPinsInIoTTemplates()
+    {
+        fileSystem.AddFile(Path("IoT", "cmfpackage.json"), new MockFileData(
+            """{"packageId":"Cmf.Custom.IoT","packageType":"IoT","version":"1.0.0"}"""));
+        var path = Path("IoT", "src", "tasks", "package.json");
+        fileSystem.AddFile(path, new MockFileData("""
+            {
+              "dependencies": {
+                "@criticalmanufacturing/connect-iot-common": "11.2.0",
+                "@criticalmanufacturing/connect-iot-controller-engine": "11.2.0",
+                "@criticalmanufacturing/connect-iot-driver": "11.2.0",
+                "@criticalmanufacturing/connect-iot-base-file-driver": "^11.2.0",
+                "@criticalmanufacturing/connect-iot-driver-custom": "11.2.0",
+                "cmf-lbos": "11.2.0"
+              }
+            }
+            """));
+        fileSystem.AddFile(Path("package.json"), new MockFileData("""{"dependencies":{"cmf-lbos":"11.2.0"}}"""));
+        var project = new UpgradeProject(fileSystem);
+        var target = NuGetVersion.Parse("12.0.1");
+
+        project.Execute(target, null);
+
+        var dependencies = JObject.Parse(fileSystem.File.ReadAllText(path))["dependencies"];
+        foreach (var name in new[] { "common", "controller-engine", "driver" })
+            dependencies["@criticalmanufacturing/connect-iot-" + name].Value<string>().Should().Be("12.0.1");
+        dependencies["cmf-lbos"].Value<string>().Should().Be("12.0.1");
+        dependencies["@criticalmanufacturing/connect-iot-base-file-driver"].Value<string>().Should().Be("^11.2.0");
+        dependencies["@criticalmanufacturing/connect-iot-driver-custom"].Value<string>().Should().Be("11.2.0");
+        fileSystem.File.ReadAllText(Path("package.json")).Should().Contain("11.2.0");
+        var after = Snapshot();
+        project.Execute(target, null);
+        Snapshot().Should().BeEquivalentTo(after);
+    }
+
+    [Theory]
+    [InlineData("Product 11.2.0 $(Build.BuildNumber) - 11.2.0", "Product 11.2.0 $(Build.BuildNumber) - 12.0.1")]
+    [InlineData("Customer 11.2.0 - 11.2.0", "Customer 11.2.0 - 11.2.0")]
+    public void UpgradeTo_OnlyReplacesTheGeneratedAboutSuffix(string original, string expected)
+    {
+        fileSystem.AddFile(Path("HTML", "cmfpackage.json"), new MockFileData(
+            """{"packageId":"Cmf.Custom.HTML","packageType":"HTML","version":"1.0.0"}"""));
+        var path = Path("HTML", "src", "assets", "config.json");
+        fileSystem.AddFile(path, new MockFileData(new JObject { ["version"] = original }.ToString()));
+
+        new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+
+        JObject.Parse(fileSystem.File.ReadAllText(path))["version"].Value<string>().Should().Be(expected);
+    }
+
+    [Fact]
     public void UpgradeTo_RejectsConflictingSdkOnFirstPatchAttempt()
     {
         fileSystem.AddFile(Path("global.json"), new MockFileData("""{"sdk":{"version":"6.0.201"}}"""));

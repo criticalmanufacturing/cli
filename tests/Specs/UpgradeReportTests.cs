@@ -48,6 +48,50 @@ public sealed class UpgradeReportTests
     }
 
     [Fact]
+    public void StaleIoTLockBlocksPublicationAndIdentifiesTheDependency()
+    {
+        fs.AddFile("/project/IoT/cmfpackage.json", new MockFileData(
+            """{"packageId":"Cmf.Custom.IoT","packageType":"IoT","version":"1.0.0"}"""));
+        fs.AddFile("/project/IoT/package.json", new MockFileData("""{"dependencies":{"cmf-lbos":"12.0.1"}}"""));
+        fs.AddFile("/project/IoT/package-lock.json", new MockFileData("""
+            {"lockfileVersion":3,"packages":{
+              "":{"dependencies":{"cmf-lbos":"12.0.1"}},
+              "node_modules/cmf-lbos":{"version":"12.0.0"}
+            }}
+            """));
+        var original = fs.File.ReadAllText(Config);
+
+        Assert.Throws<CliException>(() => command.Execute(Target, null, Report));
+
+        Assert.Equal(original, fs.File.ReadAllText(Config));
+        var report = Read(Report);
+        Assert.Equal("needs_review", (string)report["status"]);
+        Assert.False((bool)report["published"]);
+        var item = Assert.Single(report["reviewItems"]);
+        Assert.Equal("NPM_LOCK_MISMATCH", (string)item["code"]);
+        Assert.Equal("IoT/package-lock.json", (string)item["path"]);
+        Assert.Equal("cmf-lbos", (string)item["subject"]);
+    }
+
+    [Fact]
+    public void RepeatReportsAnOlderIoTPinWithoutOverwritingIt()
+    {
+        command.Execute(Target, null, Report);
+        fs.AddFile("/project/IoT/cmfpackage.json", new MockFileData(
+            """{"packageId":"Cmf.Custom.IoT","packageType":"IoT","version":"1.0.0"}"""));
+        fs.AddFile("/project/IoT/package.json", new MockFileData("""{"dependencies":{"cmf-lbos":"11.2.0"}}"""));
+
+        command.Execute(Target, null, Repeat);
+
+        var report = Read(Repeat);
+        Assert.Equal("needs_review", (string)report["status"]);
+        Assert.Empty(report["changedFiles"]);
+        var item = Assert.Single(report["reviewItems"]);
+        Assert.Equal("INDEPENDENT_DEPENDENCY", (string)item["code"]);
+        Assert.Equal("cmf-lbos", (string)item["subject"]);
+    }
+
+    [Fact]
     public void InvalidReviewPathDoesNotReportAnUnpublishedUpgradeAsCompleted()
     {
         var report = UpgradeReport.Create(fs.DirectoryInfo.New("/project"), Target, Report);

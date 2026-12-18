@@ -184,9 +184,16 @@ internal sealed class UpgradeTemplates(IFileSystem fs, NuGetVersion source, NuGe
         return packageType;
     }
 
-    internal bool UpdateNpm(IFileInfo file)
+    // Only the dependencies supplied by the IoT templates also accept exact MES pins.
+    // Other packages in the same scope (including custom drivers) have independent releases.
+    private static bool IsIoTDependency(string name) => name is
+        "@criticalmanufacturing/connect-iot-common" or "@criticalmanufacturing/connect-iot-driver" or
+        "@criticalmanufacturing/connect-iot-base-file-driver" or "@criticalmanufacturing/connect-iot-controller-engine" or
+        "cmf-lbos";
+
+    internal IReadOnlyList<UpgradeNpmLocks.Pin> UpdateNpm(IFileInfo file, PackageType? type, Action<string> review)
     {
-        bool changed = false;
+        var pins = new List<UpgradeNpmLocks.Pin>();
         Merge(file, Read(file), data =>
         {
             foreach (var section in new[] { "dependencies", "devDependencies", "peerDependencies", "optionalDependencies" })
@@ -201,30 +208,33 @@ internal sealed class UpgradeTemplates(IFileSystem fs, NuGetVersion source, NuGe
                     if (dependency.Value.Type != JTokenType.String)
                         continue;
                     var value = (string)dependency.Value;
+                    var managed = type == PackageType.IoT && IsIoTDependency(dependency.Name);
+                    var next = value;
                     if (source != target && dependency.Name == "@criticalmanufacturing/ngx-schematics")
                     {
                         CheckSchematics(file, dependency.Value);
-                        var next = TargetSchematics();
-                        if (next != value)
-                        {
-                            dependency.Value = next;
-                            changed = true;
-                        }
-                        continue;
+                        next = TargetSchematics();
                     }
-                    if (value == toTag)
-                        continue;
-                    if (value == fromTag)
-                    {
-                        dependency.Value = toTag;
-                        changed = true;
-                    }
-                    else if (Regex.IsMatch(value, @"^(release|alpha|beta|rc|next|canary|preview)-\d+$"))
+                    else if (value == fromTag)
+                        next = toTag;
+                    else if (managed && value == from)
+                        next = to;
+                    else if (value != toTag && Regex.IsMatch(value, @"^(release|alpha|beta|rc|next|canary|preview)-\d+$"))
                         throw new CliException(string.Format(CliMessages.UpgradeConflict, dependency.Path, file.FullName));
+                    else if (managed && value != to && value != toTag &&
+                        NuGetVersion.TryParseStrict(value, out var version) && !version.IsPrerelease)
+                    {
+                        review(dependency.Name);
+                        continue;
+                    }
+                    if (value != next)
+                        dependency.Value = next;
+                    if (value != next || (managed && (next == to || next == toTag)))
+                        pins.Add(new(section, dependency.Name, next, value != next, managed));
                 }
             }
         });
-        return changed;
+        return pins;
     }
 
     internal void UpdateSdk(IFileInfo file)
@@ -291,8 +301,9 @@ internal sealed class UpgradeTemplates(IFileSystem fs, NuGetVersion source, NuGe
     {
         Merge(file, Read(file), data =>
         {
-            if (data["version"]?.Type == JTokenType.String)
-                data["version"] = Regex.Replace((string)data["version"], $@"(?<![\d.]){Regex.Escape(from)}(?![\d.])", to);
+            if (data["version"] is JValue { Value: string text } &&
+                text.EndsWith("$(Build.BuildNumber) - " + from, StringComparison.Ordinal))
+                data["version"] = text[..^from.Length] + to;
         });
     }
 
