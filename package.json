@@ -7,7 +7,7 @@
   "scripts": {
     "prepare": "husky install",
     "check:nuget:min-age": "node check-nuget-min-age.js",
-    "build:clean": "rimraf dist/** && rimraf npm/dist/**",
+    "build:clean": "node .github/scripts/clean-build-output.cjs",
     "bump:pre": "npm run bump:npm:pre && npm run bump:dotnet:pre && npm run gen:changelog",
     "bump:pre:breaking": "npm run bump:npm:pre:breaking && npm run bump:dotnet:pre:breaking && npm run gen:changelog",
     "bump:pre:feature": "npm run bump:npm:pre:feature && npm run bump:dotnet:pre:feature && npm run gen:changelog",
@@ -36,20 +36,19 @@
     "bump:npm:feature": "cd npm && npm version minor --no-git-tag-version && cd ..",
     "bump:npm:breaking": "cd npm && npm version major --no-git-tag-version && cd ..",
     "bump:npm:dev": "cd npm && npm version $DEV_VERSION --no-git-tag-version && cd ..",
-    "bump:dotnet:pre": "cd cmf-cli && dotnet-bump prerelease --force --no-commit && cd .. && cd core && dotnet-bump prerelease --force --no-commit && cd ..",
-    "bump:dotnet:pre:breaking": "cd cmf-cli && dotnet-bump premajor --force --no-commit && cd .. && cd core && dotnet-bump premajor --force --no-commit && cd ..",
-    "bump:dotnet:pre:feature": "cd cmf-cli && dotnet-bump preminor --force --no-commit && cd .. && cd core && dotnet-bump preminor --force --no-commit && cd ..",
-    "bump:dotnet:patch": "cd cmf-cli && dotnet-bump patch --force --no-commit && cd .. && cd core && dotnet-bump patch --force --no-commit && cd ..",
-    "bump:dotnet:feature": "cd cmf-cli && dotnet-bump minor --force --no-commit && cd .. && cd core && dotnet-bump minor --force --no-commit && cd ..",
-    "bump:dotnet:breaking": "cd cmf-cli && dotnet-bump major --force --no-commit && cd .. && cd core && dotnet-bump major --force --no-commit && cd ..",
+    "bump:dotnet:pre": "node .github/scripts/bump-dotnet-version.cjs prerelease",
+    "bump:dotnet:pre:breaking": "node .github/scripts/bump-dotnet-version.cjs premajor",
+    "bump:dotnet:pre:feature": "node .github/scripts/bump-dotnet-version.cjs preminor",
+    "bump:dotnet:patch": "node .github/scripts/bump-dotnet-version.cjs patch",
+    "bump:dotnet:feature": "node .github/scripts/bump-dotnet-version.cjs minor",
+    "bump:dotnet:breaking": "node .github/scripts/bump-dotnet-version.cjs major",
     "gen:changelog": "cd npm && commit-and-tag-version && cd ..",
     "commit": "git-cz"
   },
   "author": "Marco Silva",
   "license": "BSD-3-Clause",
   "dependencies": {
-    "dotnet-bump": "^1.6.0",
-    "rimraf": "^3.0.2"
+    "semver": "^7.8.6"
   },
   "devDependencies": {
     "@commitlint/cli": "^20.5.0",
