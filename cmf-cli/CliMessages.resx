@@ -203,4 +203,43 @@
     <value>Cannot generate a valid HTML config.json from '{0}'. Transform sources must contain JSON properties without outer braces or a trailing comma. JSON error in the generated config.json: {1}</value>
     <comment>0 - Transform source path or cmfpackage.json path; 1 - JSON parser error with line and position in the generated config.json</comment>
   </data>
+  <data name="HelpSource" xml:space="preserve">
+    <value>Angular Help package directory.</value>
+  </data>
+  <data name="HelpOutput" xml:space="preserve">
+    <value>New MkDocs package directory outside the source package.</value>
+  </data>
+  <data name="HelpProject" xml:space="preserve">
+    <value>Project name for docs/&lt;project&gt;. Defaults to the current project.</value>
+  </data>
+  <data name="HelpPreview" xml:space="preserve">
+    <value>Report the planned conversion without writing files.</value>
+  </data>
+  <data name="HelpInvalidSource" xml:space="preserve">
+    <value>Expected an Angular Help package with cmfpackage.json and Markdown pages under projects/*/assets in '{0}'.</value>
+  </data>
+  <data name="HelpInvalidName" xml:space="preserve">
+    <value>Invalid {0} '{1}'. Use a single folder name with no path separators.</value>
+  </data>
+  <data name="HelpInvalidOutput" xml:space="preserve">
+    <value>Choose a new output directory outside the source package under an existing directory. Check for symbolic links in '{0}'.</value>
+  </data>
+  <data name="HelpCollision" xml:space="preserve">
+    <value>Multiple files map to '{0}'. Resolve the collision before conversion.</value>
+  </data>
+  <data name="HelpUnresolved" xml:space="preserve">
+    <value>{0} – unresolved local link '{1}'. Check the destination manually.</value>
+  </data>
+  <data name="HelpSummary" xml:space="preserve">
+    <value>Help conversion for {0} – {1} pages, {2} assets, {3} generator or duplicate files excluded, {4} unresolved links.</value>
+  </data>
+  <data name="HelpWritten" xml:space="preserve">
+    <value>Created MkDocs Help package at '{0}'. Review the converted content before replacing the Angular package.</value>
+  </data>
+  <data name="HelpUnsafe" xml:space="preserve">
+    <value>Cannot convert symbolic link or unsafe path '{0}'.</value>
+  </data>
+  <data name="HelpFrontMatter" xml:space="preserve">
+    <value>Unterminated YAML front matter in '{0}'.</value>
+  </data>
 </root>

@@ -224,5 +224,19 @@ namespace Cmf.CLI {
                 return ResourceManager.GetString("InvalidPresentationConfig", resourceCulture);
             }
         }
+
+        internal static string HelpSource => ResourceManager.GetString(nameof(HelpSource), resourceCulture);
+        internal static string HelpOutput => ResourceManager.GetString(nameof(HelpOutput), resourceCulture);
+        internal static string HelpProject => ResourceManager.GetString(nameof(HelpProject), resourceCulture);
+        internal static string HelpPreview => ResourceManager.GetString(nameof(HelpPreview), resourceCulture);
+        internal static string HelpInvalidSource => ResourceManager.GetString(nameof(HelpInvalidSource), resourceCulture);
+        internal static string HelpInvalidName => ResourceManager.GetString(nameof(HelpInvalidName), resourceCulture);
+        internal static string HelpInvalidOutput => ResourceManager.GetString(nameof(HelpInvalidOutput), resourceCulture);
+        internal static string HelpCollision => ResourceManager.GetString(nameof(HelpCollision), resourceCulture);
+        internal static string HelpUnresolved => ResourceManager.GetString(nameof(HelpUnresolved), resourceCulture);
+        internal static string HelpSummary => ResourceManager.GetString(nameof(HelpSummary), resourceCulture);
+        internal static string HelpWritten => ResourceManager.GetString(nameof(HelpWritten), resourceCulture);
+        internal static string HelpUnsafe => ResourceManager.GetString(nameof(HelpUnsafe), resourceCulture);
+        internal static string HelpFrontMatter => ResourceManager.GetString(nameof(HelpFrontMatter), resourceCulture);
     }
 }

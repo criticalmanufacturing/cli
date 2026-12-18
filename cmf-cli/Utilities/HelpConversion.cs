@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Abstractions;
+using System.Linq;
+using System.Text;
+using Cmf.CLI.Constants;
+using Cmf.CLI.Core;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Cmf.CLI.Utilities;
+
+/// <summary>Plans the complete portal tree before resolving links or writing the new package.</summary>
+internal sealed class HelpConversion
+{
+    private readonly IFileSystem fs;
+    private readonly string source;
+    private readonly string project;
+    private readonly JObject manifest;
+    private readonly Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> pages = new();
+    private readonly Dictionary<string, string> targets = new(StringComparer.OrdinalIgnoreCase);
+    private int excluded;
+
+    internal string Output { get; }
+    internal string PackageId => (string)manifest["packageId"];
+    internal string Version => (string)manifest["version"];
+
+    internal HelpConversion(IFileSystem fileSystem, string source, string output, string project)
+    {
+        fs = fileSystem;
+        this.source = fs.Path.TrimEndingDirectorySeparator(fs.Path.GetFullPath(source));
+        this.project = project;
+        Output = fs.Path.TrimEndingDirectorySeparator(fs.Path.GetFullPath(output));
+        var parent = fs.DirectoryInfo.New(Output).Parent;
+        if (parent == null || !parent.Exists || fs.Directory.Exists(Output) || fs.File.Exists(Output))
+        {
+            throw InvalidOutput();
+        }
+        for (; parent != null; parent = parent.Parent)
+        {
+            if (parent.FullName.Equals(this.source, StringComparison.OrdinalIgnoreCase) || IsLink(parent))
+            {
+                throw InvalidOutput();
+            }
+        }
+
+        ValidateName("--project-name", project);
+        var path = fs.Path.Combine(this.source, CliConstants.CmfPackageFileName);
+        if (!fs.File.Exists(path) || !fs.Directory.Exists(fs.Path.Combine(this.source, "projects")))
+        {
+            throw InvalidSource();
+        }
+        CheckPath(fs.FileInfo.New(path));
+        manifest = ReadManifest(path);
+        if (!string.Equals((string)manifest["packageType"], "Help", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(Version) || Version.StartsWith("--", StringComparison.Ordinal))
+        {
+            throw InvalidSource();
+        }
+        ValidateName("packageId", PackageId);
+    }
+
+    private JObject ReadManifest(string path)
+    {
+        using var reader = new JsonTextReader(fs.File.OpenText(path)) { DateParseHandling = DateParseHandling.None, CloseInput = true };
+        return JObject.Load(reader);
+    }
+
+    private CliException InvalidOutput() => new(string.Format(CliMessages.HelpInvalidOutput, Output));
+    private CliException InvalidSource() => new(string.Format(CliMessages.HelpInvalidSource, source));
+
+    private void ValidateName(string field, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.StartsWith("--", StringComparison.Ordinal)
+            || name.IndexOfAny(fs.Path.GetInvalidFileNameChars()) >= 0 || name.IndexOfAny(['/', '\\', ':']) >= 0
+            || name.Any(char.IsControl) || name.TrimEnd(' ', '.') != name)
+        {
+            throw new CliException(string.Format(CliMessages.HelpInvalidName, field, name));
+        }
+    }
+
+    internal void Plan()
+    {
+        var projects = fs.DirectoryInfo.New(fs.Path.Combine(source, "projects"));
+        CheckPath(projects);
+        foreach (var area in projects.GetDirectories().OrderBy(d => d.Name, StringComparer.Ordinal))
+        {
+            CheckPath(area);
+            var assets = fs.DirectoryInfo.New(fs.Path.Combine(area.FullName, "assets"));
+            if (assets.Exists)
+            {
+                MapArea(area.Name, assets);
+            }
+        }
+        if (files.Count == 0)
+        {
+            throw InvalidSource();
+        }
+
+        foreach (var target in targets.Keys)
+        {
+            for (int i = target.IndexOf('/'); i >= 0; i = target.IndexOf('/', i + 1))
+            {
+                if (targets.ContainsKey(target[..i]))
+                {
+                    throw new CliException(string.Format(CliMessages.HelpCollision, target[..i]));
+                }
+            }
+        }
+        var links = new HelpLinks(files);
+        foreach (var (target, original) in targets.Where(entry => IsPage(entry.Key)))
+        {
+            var text = fs.File.ReadAllText(SourcePath(original), new UTF8Encoding(false, true));
+            pages[target] = links.Convert(text, original, target);
+        }
+        Log.Information(string.Format(CliMessages.HelpSummary, PackageId, pages.Count, targets.Count - pages.Count,
+            excluded, links.Unresolved));
+    }
+
+    private static bool IsPage(string path) => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+    private static bool IsLink(IFileSystemInfo item) => item.Attributes.HasFlag(FileAttributes.ReparsePoint);
+
+    private static void CheckPath(IFileSystemInfo item)
+    {
+        if (IsLink(item) || item.Name.Contains('\\'))
+        {
+            throw new CliException(string.Format(CliMessages.HelpUnsafe, item.FullName));
+        }
+    }
+
+    private static IEnumerable<string> EnumerateAssets(IDirectoryInfo folder, string prefix = "")
+    {
+        CheckPath(folder);
+        foreach (var item in folder.GetFileSystemInfos().OrderBy(i => i.Name, StringComparer.Ordinal))
+        {
+            if (item is IDirectoryInfo child)
+            {
+                foreach (var path in EnumerateAssets(child, prefix + item.Name + "/"))
+                {
+                    yield return path;
+                }
+            }
+            else
+            {
+                CheckPath(item);
+                yield return prefix + item.Name;
+            }
+        }
+    }
+
+    private void MapArea(string area, IDirectoryInfo assets)
+    {
+        var paths = EnumerateAssets(assets).ToList();
+        if (!paths.Any(IsPage))
+        {
+            return;
+        }
+
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in paths)
+        {
+            for (int i = path.IndexOf('/'); i >= 0; i = path.IndexOf('/', i + 1))
+            {
+                folders.Add(path[..i]);
+            }
+        }
+        foreach (var path in paths)
+        {
+            var name = fs.Path.GetFileName(path);
+            if (name is ".gitkeep" or "__generatedMenuItems.json" || name.EndsWith("_template", StringComparison.Ordinal))
+            {
+                excluded++;
+                continue;
+            }
+
+            var parts = path.Split('/').Select(segment => HelpLinks.StripPrefix(segment, area)).ToArray();
+            foreach (var part in parts)
+            {
+                ValidateName("asset", part);
+            }
+            var target = string.Join('/', parts);
+            if (IsPage(path) && (folders.Contains(path[..^3]) || target is "faq.md" or "userguide.md" or "techspec.md" or "releasenotes.md"))
+            {
+                target = target[..^3] + "/index.md";
+            }
+            var original = area + "/" + path;
+            if (targets.TryGetValue(target, out var previous) && target == "index.md"
+                && previous.StartsWith(area + "/", StringComparison.Ordinal)
+                && fs.File.ReadAllBytes(SourcePath(previous)).SequenceEqual(fs.File.ReadAllBytes(SourcePath(original))))
+            {
+                // Some portals store an identical home page under both the area ID and index.md.
+                files.Add(original, target);
+                excluded++;
+                continue;
+            }
+            if (parts[^1].Equals(".pages", StringComparison.OrdinalIgnoreCase) || !targets.TryAdd(target, original) || !files.TryAdd(original, target))
+            {
+                throw new CliException(string.Format(CliMessages.HelpCollision, target));
+            }
+        }
+    }
+
+    private string SourcePath(string original)
+    {
+        int slash = original.IndexOf('/');
+        return fs.Path.Combine(source, "projects", original[..slash], "assets", original[(slash + 1)..]);
+    }
+
+    internal void Write(string package)
+    {
+        var path = fs.Path.Combine(package, CliConstants.CmfPackageFileName);
+        var template = ReadManifest(path);
+        manifest["contentToPack"] = template["contentToPack"];
+        manifest["targetLayer"] = template["targetLayer"];
+        fs.File.WriteAllText(path, manifest.ToString(Formatting.Indented) + "\n");
+
+        var docs = fs.Path.Combine(package, "docs", project);
+        foreach (var (target, original) in targets)
+        {
+            var destination = fs.Path.Combine(docs, target);
+            fs.Directory.CreateDirectory(fs.Path.GetDirectoryName(destination));
+            if (pages.TryGetValue(target, out var text))
+            {
+                fs.File.WriteAllText(destination, text);
+            }
+            else
+            {
+                fs.File.Copy(SourcePath(original), destination);
+            }
+        }
+
+        // Retain the scaffold's explicit ordering and let awesome-pages include custom sections.
+        var navigation = fs.Path.Combine(docs, ".pages");
+        var lines = fs.File.ReadAllLines(navigation).ToList();
+        var last = lines.FindLastIndex(line => line.TrimStart().StartsWith("- ", StringComparison.Ordinal));
+        lines.Insert(last + 1, "    - ...");
+        fs.File.WriteAllLines(navigation, lines);
+    }
+}

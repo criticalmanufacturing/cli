@@ -4,6 +4,10 @@ A big effort is made to ensure that a new CLI release does not break previous pr
 
 Nevertheless, please consider the conventions and instructions in this guide when upgrading the CLI for your project.
 
+## Moving Help to MES 12
+
+For an Angular documentation portal, use [cmf upgrade help](../../03-explore/commands/upgrade_help.md) to preview the conversion and generate a separate MkDocs package. Review unresolved links before switching packages.
+
 ## Conventions
 
 ### Minor versions upgrade
