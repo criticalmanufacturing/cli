@@ -108,7 +108,13 @@ internal sealed class HelpLinks
 
     internal string Convert(string text, string original, string target)
     {
-        var result = Content.Replace(text, match =>
+        // Markdown rewrites can invalidate quoted YAML values or change metadata links.
+        var newline = text.Contains("\r\n") ? "\r\n" : "\n";
+        var end = text.StartsWith("---" + newline, StringComparison.Ordinal)
+            ? Regex.Match(text, @"(?m)(?<=\n)(?:---|\.\.\.)[ \t]*\r?$")
+            : null;
+        var body = end?.Success == true ? end.Index + end.Length : 0;
+        var result = Content.Replace(text[body..], match =>
         {
             var capture = match.Groups["url"];
             var url = capture.Value;
@@ -139,7 +145,8 @@ internal sealed class HelpLinks
         // mkdocs-alias runs before Markdown parsing, including in fenced Mermaid and image labels.
         // Its escape is removed by the plugin before the Markdown renderer sees the original text.
         result = Regex.Replace(result, @"(?<!\\)\[\[(?=[^\]]+\]\])", @"\[[", RegexOptions.None, TimeSpan.FromSeconds(2));
-        return ProtectMacros(result, original);
+        result = text[..body] + result;
+        return ProtectMacros(result, original, newline, end);
     }
 
     private string Resolve(string original, string path)
@@ -313,7 +320,7 @@ internal sealed class HelpLinks
             + string.Join('/', to.Skip(common).Select(Uri.EscapeDataString));
     }
 
-    private static string ProtectMacros(string text, string original)
+    private static string ProtectMacros(string text, string original, string newline, Match end)
     {
         if (!text.Contains("{{") && !text.Contains("{%") && !text.Contains("{#"))
         {
@@ -321,13 +328,11 @@ internal sealed class HelpLinks
         }
 
         const string setting = "render_macros: false";
-        var newline = text.Contains("\r\n") ? "\r\n" : "\n";
-        if (!text.StartsWith("---" + newline, StringComparison.Ordinal))
+        if (end == null)
         {
             return $"---{newline}{setting}{newline}---{newline}{newline}{text}";
         }
 
-        var end = Regex.Match(text, @"(?m)(?<=\n)(?:---|\.\.\.)[ \t]*\r?$");
         if (!end.Success)
         {
             throw new CliException(string.Format(CliMessages.HelpFrontMatter, original));

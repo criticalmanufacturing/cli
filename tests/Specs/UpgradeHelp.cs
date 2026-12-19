@@ -581,6 +581,22 @@ public class UpgradeHelp
     }
 
     [Fact]
+    public void PreservesYamlAliasesAndLinksWhileConvertingPageBody()
+    {
+        var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["area/index.md"] = "index.md",
+            ["area/area.next.md"] = "next.md"
+        });
+        const string header = "---\r\ntitle: \"Guide [[Station]]\"\r\ndescription: \"[Next](area.next.md)\"\r\n";
+        var input = header + "...\r\n[Next](area.next.md) [[Station]] {{title}}";
+
+        links.Convert(input, "area/index.md", "index.md").Should().Be(
+            header + "render_macros: false\r\n...\r\n[Next](next.md) \\[[Station]] {{title}}");
+        links.Unresolved.Should().Be(0);
+    }
+
+    [Fact]
     public void SupportsLegacyRoutesAndProtectsCodeMacros()
     {
         var links = new HelpLinks(new(StringComparer.OrdinalIgnoreCase)
