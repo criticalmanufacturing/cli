@@ -240,6 +240,113 @@ public class UpgradeAndBumpVersionValidation : IDisposable
     }
 
     [Fact]
+    public void UpgradeTo_FromPackageDirectoryUpdatesOnlyCurrentProject()
+    {
+        var manifest = fileSystem.File.ReadAllText(Path("cmfpackage.json"));
+        fileSystem.AddFile(Path("Business", "cmfpackage.json"), new MockFileData(manifest));
+        fileSystem.AddFile(Path(".localenv", "cmfpackage.json"), new MockFileData(manifest));
+        fileSystem.AddFile(Path("Nested", ".project-config.json"), new MockFileData("{\"MESVersion\":\"11.3.0\"}"));
+        fileSystem.AddFile(Path("Nested", "cmfpackage.json"), new MockFileData(manifest));
+        fileSystem.AddFile(Path(".project-config.json"), new MockFileData(
+            """{"MESVersion":"11.2.0","NugetVersion":"11.2.0","TestScenariosNugetVersion":"11.2.0","ProjectName":"Custom"}"""));
+        fileSystem.Directory.SetCurrentDirectory(Path("Business"));
+
+        CreateUpgradeCommand().Parse(new[] { "--to", "12.0.1" }).Invoke(new TestConsole()).Should().Be(0);
+
+        var config = JObject.Parse(fileSystem.File.ReadAllText(Path(".project-config.json")));
+        config["MESVersion"].Value<string>().Should().Be("12.0.1");
+        config["NugetVersion"].Value<string>().Should().Be("12.0.1");
+        config["TestScenariosNugetVersion"].Value<string>().Should().Be("12.0.1");
+        config["ProjectName"].Value<string>().Should().Be("Custom");
+        foreach (var package in new[] { Path("cmfpackage.json"), Path("Business", "cmfpackage.json") })
+        {
+            JObject.Parse(fileSystem.File.ReadAllText(package))["dependencies"][0]["version"].Value<string>().Should().Be("12.0.1");
+        }
+        fileSystem.File.ReadAllText(Path("Nested", "cmfpackage.json")).Should().Be(manifest);
+        fileSystem.File.ReadAllText(Path(".localenv", "cmfpackage.json")).Should().Be(manifest);
+    }
+
+    [Theory]
+    [InlineData("invalid")]
+    [InlineData("9.0.0")]
+    [InlineData("10.2.16")]
+    [InlineData("11.2.0")]
+    public void UpgradeTo_InvalidOlderOrCurrentVersionLeavesProjectUnchanged(string target)
+    {
+        var before = Snapshot();
+
+        var exitCode = CreateUpgradeCommand().Parse(new[] { "--to", target }).Invoke(new TestConsole());
+
+        exitCode.Should().Be(target == "11.2.0" ? 0 : 1);
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void ReportIsOnlyAvailableWithTheProjectTarget()
+    {
+        fileSystem.Directory.CreateDirectory("/reports");
+        var before = Snapshot();
+        var legacy = CreateUpgradeCommand().Parse(new[] { root, "12.0.1", "--report", "/reports/result.json" });
+        legacy.Invoke(new TestConsole()).Should().NotBe(0);
+        Snapshot().Should().BeEquivalentTo(before);
+        fileSystem.File.Exists("/reports/result.json").Should().BeFalse();
+
+        var upgrade = CreateUpgradeCommand().Parse(new[] { "--to", "12.0.1", "--report", "/reports/result.json" });
+        upgrade.Invoke(new TestConsole()).Should().Be(0);
+        JObject.Parse(fileSystem.File.ReadAllText("/reports/result.json"))["status"].Value<string>().Should().Be("completed");
+    }
+
+    [Fact]
+    public void UpgradeTo_MixedInvocationLeavesProjectUnchanged()
+    {
+        var before = Snapshot();
+
+        CreateUpgradeCommand().Parse(new[] { root, "12.0.0", "--to", "12.0.1" })
+            .Invoke(new TestConsole()).Should().NotBe(0);
+
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void UpgradeTo_UpdatesHtmlReferencesWithoutInitializingTheBuild()
+    {
+        fileSystem.AddFile(Path("cmfpackage.json"), new MockFileData("""
+            {
+                "packageId": "Cmf.Custom.Package",
+                "packageType": "Generic",
+                "version": "1.0.0",
+                "relatedPackages": [{ "path": "HTML", "preBuild": true }]
+            }
+            """));
+        fileSystem.AddFile(Path("HTML", "cmfpackage.json"), new MockFileData("""
+            { "packageId": "Cmf.Custom.HTML", "packageType": "HTML", "version": "1.0.0" }
+            """));
+        fileSystem.AddFile(Path("HTML", "package.json"), new MockFileData("""
+            { "dependencies": { "@criticalmanufacturing/ngx-components": "release-1120" } }
+            """));
+        ExecutionContext.Initialize(fileSystem);
+
+        CreateUpgradeCommand().Parse(new[] { "--to", "12.0.1" }).Invoke(new TestConsole()).Should().Be(0);
+
+        JObject.Parse(fileSystem.File.ReadAllText(Path("HTML", "package.json")))["dependencies"]["@criticalmanufacturing/ngx-components"]
+            .Value<string>().Should().Be("release-1201");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Upgrade_LegacyPackageAndBaseInvocationsStillWork(bool baseCommand)
+    {
+        var args = baseCommand ? new[] { "base", root, "12.0.1" } : new[] { root, "12.0.1" };
+
+        CreateUpgradeCommand().Parse(args).Invoke(new TestConsole()).Should().Be(0);
+
+        JObject.Parse(fileSystem.File.ReadAllText(Path("cmfpackage.json")))["dependencies"][0]["version"].Value<string>().Should().Be("12.0.1");
+        JObject.Parse(fileSystem.File.ReadAllText(Path(".project-config.json")))["MESVersion"].Value<string>()
+            .Should().Be(baseCommand ? "12.0.1" : "11.2.0");
+    }
+
+    [Fact]
     public void Upgrade_ValidatesTargetConfigurationOutsideCurrentProjectBeforeWrites()
     {
         var target = Path("other-project");
@@ -515,6 +622,258 @@ public class UpgradeAndBumpVersionValidation : IDisposable
         handler.Configure(command);
         return command;
     }
+
+    private Command CreateUpgradeCommand()
+    {
+        var command = new Command("upgrade");
+        var baseCommand = new Command("base");
+        new UpgradeCommand(fileSystem).Configure(command);
+        new UpgradeBaseCommand(fileSystem).Configure(baseCommand);
+        command.Add(baseCommand);
+        return command;
+    }
+
+    [Theory]
+    [InlineData("11.2.1")]
+    [InlineData("11.3.0")]
+    [InlineData("12.0.1")]
+    public void UpgradeTo_AcceptsPatchMinorAndMajorWithoutChangingCustomerData(string version)
+    {
+        fileSystem.AddFile(Path("package.json"), new MockFileData("""
+            {"scripts":{"custom":"release-1120"},"dependencies":{"third-party":"release-1120","cmf-mes-ui":"release-1120"}}
+            """));
+        var command = new UpgradeProject(fileSystem);
+        var target = NuGetVersion.Parse(version);
+        command.Execute(target, null);
+        var npm = JObject.Parse(fileSystem.File.ReadAllText(Path("package.json")));
+        npm["dependencies"]["cmf-mes-ui"].Value<string>().Should().Be(GenericUtilities.GetNpmDistTag(target));
+        npm["dependencies"]["third-party"].Value<string>().Should().Be("release-1120");
+        npm["scripts"]["custom"].Value<string>().Should().Be("release-1120");
+        var first = Snapshot();
+        command.Execute(target, null);
+        Snapshot().Should().BeEquivalentTo(first);
+    }
+
+    [Fact]
+    public void UpgradeTo_LeavesUnrelatedToolsAndLegacyHelpAlone()
+    {
+        fileSystem.AddFile(Path("Tools", "independent.csproj"), new MockFileData(
+            "<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>"));
+        fileSystem.AddFile(Path("Help", "cmfpackage.json"), new MockFileData(
+            """{"packageId":"Cmf.Custom.Help","packageType":"Help","version":"1.0.0"}"""));
+        foreach (var folder in new[] { "Tools", "Help" })
+        {
+            fileSystem.AddFile(Path(folder, "angular.json"), new MockFileData("{}"));
+            fileSystem.AddFile(Path(folder, "package.json"), new MockFileData(
+                """{"dependencies":{"cmf-mes-ui":"release-1120"}}"""));
+        }
+
+        new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+
+        fileSystem.File.ReadAllText(Path("Tools", "independent.csproj")).Should().Contain("net8.0");
+        foreach (var folder in new[] { "Tools", "Help" })
+            fileSystem.File.ReadAllText(Path(folder, "package.json")).Should().Contain("release-1120");
+    }
+
+    [Fact]
+    public void UpgradeTo_UpdatesOnlyExactPlatformPinsInIoTTemplates()
+    {
+        fileSystem.AddFile(Path("IoT", "cmfpackage.json"), new MockFileData(
+            """{"packageId":"Cmf.Custom.IoT","packageType":"IoT","version":"1.0.0"}"""));
+        var path = Path("IoT", "src", "tasks", "package.json");
+        fileSystem.AddFile(path, new MockFileData("""
+            {
+              "dependencies": {
+                "@criticalmanufacturing/connect-iot-common": "11.2.0",
+                "@criticalmanufacturing/connect-iot-controller-engine": "11.2.0",
+                "@criticalmanufacturing/connect-iot-driver": "11.2.0",
+                "@criticalmanufacturing/connect-iot-base-file-driver": "^11.2.0",
+                "@criticalmanufacturing/connect-iot-driver-custom": "11.2.0",
+                "cmf-lbos": "11.2.0"
+              }
+            }
+            """));
+        fileSystem.AddFile(Path("package.json"), new MockFileData("""{"dependencies":{"cmf-lbos":"11.2.0"}}"""));
+        var project = new UpgradeProject(fileSystem);
+        var target = NuGetVersion.Parse("12.0.1");
+
+        project.Execute(target, null);
+
+        var dependencies = JObject.Parse(fileSystem.File.ReadAllText(path))["dependencies"];
+        foreach (var name in new[] { "common", "controller-engine", "driver" })
+            dependencies["@criticalmanufacturing/connect-iot-" + name].Value<string>().Should().Be("12.0.1");
+        dependencies["cmf-lbos"].Value<string>().Should().Be("12.0.1");
+        dependencies["@criticalmanufacturing/connect-iot-base-file-driver"].Value<string>().Should().Be("^11.2.0");
+        dependencies["@criticalmanufacturing/connect-iot-driver-custom"].Value<string>().Should().Be("11.2.0");
+        fileSystem.File.ReadAllText(Path("package.json")).Should().Contain("11.2.0");
+        var after = Snapshot();
+        project.Execute(target, null);
+        Snapshot().Should().BeEquivalentTo(after);
+    }
+
+    [Theory]
+    [InlineData("Product 11.2.0 $(Build.BuildNumber) - 11.2.0", "Product 11.2.0 $(Build.BuildNumber) - 12.0.1")]
+    [InlineData("Customer 11.2.0 - 11.2.0", "Customer 11.2.0 - 11.2.0")]
+    public void UpgradeTo_OnlyReplacesTheGeneratedAboutSuffix(string original, string expected)
+    {
+        fileSystem.AddFile(Path("HTML", "cmfpackage.json"), new MockFileData(
+            """{"packageId":"Cmf.Custom.HTML","packageType":"HTML","version":"1.0.0"}"""));
+        var path = Path("HTML", "src", "assets", "config.json");
+        fileSystem.AddFile(path, new MockFileData(new JObject { ["version"] = original }.ToString()));
+
+        new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+
+        JObject.Parse(fileSystem.File.ReadAllText(path))["version"].Value<string>().Should().Be(expected);
+    }
+
+    [Fact]
+    public void UpgradeTo_RejectsConflictingSdkOnFirstPatchAttempt()
+    {
+        fileSystem.AddFile(Path("global.json"), new MockFileData("""{"sdk":{"version":"6.0.201"}}"""));
+        var before = Snapshot();
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("11.2.1"), null);
+        run.Should().Throw<CliException>().WithMessage("*global.json*");
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void UpgradeTo_DoesNotReplaceAProjectLocalSchematic()
+    {
+        fileSystem.AddFile(Path("HTML", "cmfpackage.json"), new MockFileData(
+            """{"packageId":"Cmf.Custom.HTML","packageType":"HTML","version":"1.0.0"}"""));
+        fileSystem.AddFile(Path("HTML", "package.json"), new MockFileData(
+            """{"devDependencies":{"@criticalmanufacturing/ngx-schematics":"file:../fork"}}"""));
+        var before = Snapshot();
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        run.Should().Throw<CliException>().WithMessage("*ngx-schematics*");
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void UpgradeTo_UnavailableToolchainProfileFailsBeforeWriting()
+    {
+        var before = Snapshot();
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("99.0.0"), null);
+        run.Should().Throw<CliException>();
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void UpgradeTo_DoesNotConcealAPartialUpgrade()
+    {
+        fileSystem.File.WriteAllText(Path(".project-config.json"), """{"MESVersion":"12.0.1"}""");
+        var before = Snapshot();
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        run.Should().Throw<CliException>().WithMessage("*inconsistent*");
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void UpgradeTo_UpdatesMixedCaseManifestFieldsWithoutRenamingThem()
+    {
+        var path = Path("cmfpackage.json");
+        fileSystem.File.WriteAllText(path, """
+            {
+              "PackageID":"Cmf.Custom", "PackageTYPE":"generic", "Version":"1.0.0",
+              "Dependencies":[
+                {"ID":"Cmf.Environment", "Version":"11.2.0"},
+                {"Id":"CriticalManufacturing.DeploymentMetadata", "VERSION":"11.2.0"},
+                {"id":"Custom.Library", "version":"11.2.0"}
+              ],
+              "ContentToPack":[{"Source":"files/*"}]
+            }
+            """);
+        var expected = JObject.Parse(fileSystem.File.ReadAllText(path));
+        expected["Dependencies"][0]["Version"] = "12.0.1";
+        expected["Dependencies"][1]["VERSION"] = "12.0.1";
+
+        var command = new UpgradeProject(fileSystem);
+        command.Execute(NuGetVersion.Parse("12.0.1"), null);
+
+        Assert.True(JToken.DeepEquals(expected, JObject.Parse(fileSystem.File.ReadAllText(path))));
+        var first = Snapshot();
+        command.Execute(NuGetVersion.Parse("12.0.1"), null);
+        Snapshot().Should().BeEquivalentTo(first);
+    }
+
+    [Theory]
+    [InlineData(""" "PackageID":"other" """)]
+    [InlineData(""" "PACKAGEtype":"Business" """)]
+    [InlineData(""" "Version":"1.1.0" """)]
+    [InlineData(""" "dependencies":[], "Dependencies":[] """)]
+    [InlineData(""" "Dependencies":{} """)]
+    [InlineData(""" "Dependencies":[null] """)]
+    [InlineData(""" "Dependencies":[{"Id":"Cmf.Environment","ID":"other","Version":"11.2.0"}] """)]
+    [InlineData(""" "Dependencies":[{"id":"Cmf.Environment","Version":"11.2.0","version":"11.2.0"}] """)]
+    [InlineData(""" "Dependencies":[{"id":"Cmf.Environment","Version":{}}] """)]
+    [InlineData(""" "ContentToPack":"invalid" """)]
+    [InlineData(""" "ContentToPack":[{"source":"files/*","Source":"other/*"}] """)]
+    [InlineData(""" "ContentToPack":[{"source":"files/*","ContentType":"MasterData","contentType":"Generic"}] """)]
+    public void UpgradeTo_RejectsAmbiguousOrMalformedManifestFieldsBeforePublishing(string fields)
+    {
+        fileSystem.AddFile(Path("Data", "cmfpackage.json"), new MockFileData($$"""
+            {"packageId":"Cmf.Custom.Data","packageType":"Data","version":"1.0.0",{{fields}}}
+            """));
+        var before = Snapshot();
+
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        run.Should().Throw<CliException>().WithMessage("*cmfpackage.json*");
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("invalid")]
+    public void UpgradeTo_DoesNotTruncateAManifestWithTrailingContent(string suffix)
+    {
+        fileSystem.File.AppendAllText(Path("cmfpackage.json"), suffix);
+        var before = Snapshot();
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        run.Should().Throw<CliException>().WithMessage("*cmfpackage.json*");
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("release-1120", "release-1201")]
+    [InlineData("1.2.3", "1.2.3")]
+    public void UpgradeTo_UpdatesOnlyGeneratedSchematicsDefaultsBeforeFirstUi(string current, string expected)
+    {
+        var path = Path(".project-config.json");
+        var config = JObject.Parse(fileSystem.File.ReadAllText(path));
+        config["NGXSchematicsVersion"] = current;
+        fileSystem.File.WriteAllText(path, config.ToString());
+        new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        JObject.Parse(fileSystem.File.ReadAllText(path))["NGXSchematicsVersion"].Value<string>().Should().Be(expected);
+    }
+
+    [Fact]
+    public void UpgradeTo_LastInvalidManifestCannotLeavePartialEdits()
+    {
+        fileSystem.AddFile(Path("Z", "cmfpackage.json"), new MockFileData("{"));
+        var before = Snapshot();
+        var run = () => new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        run.Should().Throw<CliException>().WithMessage("*cmfpackage.json*");
+        Snapshot().Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void UpgradeTo_MergesSdkAndContainerWithoutRemovingCustomizations()
+    {
+        fileSystem.AddFile(Path("global.json"), new MockFileData("""{"sdk":{"version":"8.0.301","rollForward":"latestFeature"}}"""));
+        fileSystem.AddFile(Path(".devcontainer", "devcontainer.json"), new MockFileData("""
+            {
+              // Preserve this customer comment
+              "image":"criticalmanufacturing.io/criticalmanufacturing/devcontainer:11",
+              "initializeCommand": "docker pull criticalmanufacturing.io/criticalmanufacturing/devcontainer:11",
+              "custom":{"image":"my-image:11"},
+            }
+            """));
+        new UpgradeProject(fileSystem).Execute(NuGetVersion.Parse("12.0.1"), null);
+        fileSystem.File.ReadAllText(Path("global.json")).Should().Contain("10.0.301").And.Contain("latestFeature");
+        fileSystem.File.ReadAllText(Path(".devcontainer", "devcontainer.json")).Should()
+            .Contain("customer comment").And.Contain("my-image:11").And.Contain("devcontainer:12", Exactly.Twice());
+    }
+
 
     private TestConsole Invoke(string name, params string[] args)
     {

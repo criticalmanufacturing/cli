@@ -111,7 +111,12 @@ public class DependencyVersionService : IDependencyVersionService
                 :  NODE18;
 
     public AngularDeps Angular(SemanticVersion productVersion) =>
-        productVersion.Major switch
+        Profile(productVersion.Major) ?? throw new CliException($"No Angular dependencies defined for MES version {productVersion}");
+
+    internal static bool HasProfile(int major) => Profile(major) != null;
+
+    private static AngularDeps Profile(int major) =>
+        major switch
         {
             <= 10 => new AngularDeps()
             {
@@ -137,7 +142,7 @@ public class DependencyVersionService : IDependencyVersionService
                 ESLint = NG22_ESLINT,
                 TSESLint = NG22_TSESLINT
             },
-            _ => throw new CliException($"No Angular dependencies defined for MES version {productVersion}")
+            _ => null
         };
 
     public string AngularCLI(SemanticVersion productVersion) => this.Angular(productVersion).CLI.Major.ToString();

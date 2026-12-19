@@ -203,4 +203,136 @@
     <value>Cannot generate a valid HTML config.json from '{0}'. Transform sources must contain JSON properties without outer braces or a trailing comma. JSON error in the generated config.json: {1}</value>
     <comment>0 - Transform source path or cmfpackage.json path; 1 - JSON parser error with line and position in the generated config.json</comment>
   </data>
+  <data name="UpgradeBuilderReview" xml:space="preserve">
+    <value>Review legacy Angular builders in '{0}'. Check secondary entry point settings and TypeScript options, then build each library and the application.</value>
+  </data>
+  <data name="UpgradeFrameworkReview" xml:space="preserve">
+    <value>Review '{0}'. Its target framework '{1}' matches an earlier MES release. Verify compatibility with MES {2}.</value>
+  </data>
+  <data name="UpgradeDependencyReview" xml:space="preserve">
+    <value>Review '{0}' in '{1}' for MES {2}. Its version is managed independently. Verify the compatible release or regenerate the project SDK.</value>
+  </data>
+  <data name="UpgradeInvalidStaging" xml:space="preserve">
+    <value>The upgrade removed or redirected '{0}' in staging. The original project was left unchanged.</value>
+  </data>
+  <data name="UpgradeProfileMissing" xml:space="preserve">
+    <value>No CLI toolchain profile is available for MES {0}. Verify the selected release and CLI version.</value>
+  </data>
+  <data name="UpgradeWorkflowFailed" xml:space="preserve">
+    <value>Workflow migration could not be verified in '{0}'. Check controller references, packaged workflow files and migration tool diagnostics.</value>
+  </data>
+  <data name="UpgradeWorkflowReview" xml:space="preserve">
+    <value>Review '{0}' manually. Standalone workflows and tasks with missing metadata or unsupported migration scripts require the controller wizard.</value>
+  </data>
+  <data name="UpgradeWorkflowIncomplete" xml:space="preserve">
+    <value>Workflow migration was incomplete in '{0}'. Review tasks with missing metadata, unsupported migration scripts or obsolete libraries with the controller wizard before retrying.</value>
+  </data>
+  <data name="UpgradeHelpReview" xml:space="preserve">
+    <value>Review '{0}' against the target documentation template. The HTML application migrations do not convert legacy Angular Help projects.</value>
+  </data>
+  <data name="UpgradeCheckingPackages" xml:space="preserve">
+    <value>Validating .NET dependencies for MES {0}.</value>
+  </data>
+  <data name="UpgradeMigratingUi" xml:space="preserve">
+    <value>Migrating Angular workspace '{0}' for MES {1}.</value>
+  </data>
+  <data name="UpgradeMigratingIoT" xml:space="preserve">
+    <value>Checking controller workflow migrations for MES {0}.</value>
+  </data>
+  <data name="UpgradeUiStep" xml:space="preserve">
+    <value>Running '{0}' in Angular workspace '{1}'.</value>
+  </data>
+  <data name="UpgradeReportDescription" xml:space="preserve">
+    <value>Write a machine-readable upgrade result to a new file outside the project. Requires --to.</value>
+  </data>
+  <data name="UpgradeReportRequiresTarget" xml:space="preserve">
+    <value>Use --report with --to and a new file path.</value>
+  </data>
+  <data name="UpgradeReportPath" xml:space="preserve">
+    <value>Choose a new report file in an existing directory outside the project, without symbolic links.</value>
+  </data>
+  <data name="UpgradeReportWrite" xml:space="preserve">
+    <value>Could not write the upgrade report. Check the destination and permissions.</value>
+  </data>
+  <data name="UpgradeProtectedFile" xml:space="preserve">
+    <value>The upgrade attempted to create or change protected file '{0}'. The original project was left unchanged.</value>
+  </data>
+  <data name="UpgradeTargetDescription" xml:space="preserve">
+    <value>Update the current project's MES baseline to this version.</value>
+  </data>
+  <data name="UpgradeTargetWithArguments" xml:space="preserve">
+    <value>Use --to without packagePath or BaseVersion. The project is detected from the current directory.</value>
+  </data>
+  <data name="UpgradeVersionRequired" xml:space="preserve">
+    <value>Specify --to &lt;version&gt; for a project or &lt;packagePath&gt; &lt;BaseVersion&gt; for a package.</value>
+  </data>
+  <data name="UpgradeSourceVersionRequired" xml:space="preserve">
+    <value>Set MESVersion in '{0}' to the current MES version before upgrading.</value>
+  </data>
+  <data name="UpgradeDowngrade" xml:space="preserve">
+    <value>The target MES version {1} is older than the current version {0}.</value>
+  </data>
+  <data name="UpgradeAlreadyAtTarget" xml:space="preserve">
+    <value>The project already specifies MES version {0}.</value>
+  </data>
+  <data name="UpgradeNoPackages" xml:space="preserve">
+    <value>No CMF packages were found in '{0}'.</value>
+  </data>
+  <data name="UpgradeUiError" xml:space="preserve">
+    <value>UI upgrade for '{0}' cannot complete step '{1}'. Check {2} and rerun the upgrade.</value>
+  </data>
+  <data name="UpgradeUiFailed" xml:space="preserve">
+    <value>UI upgrade for '{0}' failed at '{1}'. Fix the reported error and rerun the upgrade.</value>
+  </data>
+  <data name="UpgradeDependencyUnsupported" xml:space="preserve">
+    <value>Cannot safely update '{0}' in '{1}'. Use an unconditional literal NuGet version or a matching central PackageVersion.</value>
+  </data>
+  <data name="UpgradeDependencyRestore" xml:space="preserve">
+    <value>Could not restore '{0}' for the upgrade ({1}). Check the .NET SDK, NuGet feeds and package versions.</value>
+  </data>
+  <data name="UpgradeDependencyOutsideProject" xml:space="preserve">
+    <value>Cannot restore '{0}' because its project reference '{1}' is outside the staged project or cannot be resolved.</value>
+  </data>
+  <data name="UpgradeDependencyMissing" xml:space="preserve">
+    <value>Expected '{0}' version '{1}' in the restored dependency graph of '{2}' ({3}). Check the package sources and version constraints.</value>
+  </data>
+  <data name="UpgradeUnsafePath" xml:space="preserve">
+    <value>Cannot upgrade '{0}' outside the project or through a link. Check the project and package paths.</value>
+  </data>
+  <data name="UpgradeConflict" xml:space="preserve">
+    <value>Cannot safely merge '{0}' in '{1}'. Resolve the difference between the source and target templates and retry.</value>
+  </data>
+  <data name="UpgradeChanged" xml:space="preserve">
+    <value>'{0}' changed during the upgrade. No staged changes were applied.</value>
+  </data>
+  <data name="UpgradeRollback" xml:space="preserve">
+    <value>Could not roll back all changes. Recover the original files from '{0}'.</value>
+  </data>
+  <data name="UpgradePackageInvalid" xml:space="preserve">
+    <value>Invalid project or package metadata in '{0}'. Check the file and rerun the upgrade.</value>
+  </data>
+  <data name="UpgradeNpmFailed" xml:space="preserve">
+    <value>'{0}' failed in '{1}' (exit code {2}). Check the installed tools, registry and package requirements.</value>
+  </data>
+  <data name="UpgradeRegistry" xml:space="preserve">
+    <value>Configure an HTTP or HTTPS npm registry without embedded credentials or query parameters in .project-config.json.</value>
+  </data>
+  <data name="UpgradeIncomplete" xml:space="preserve">
+    <value>The project declares MES {0} but references in '{1}' are inconsistent. Review the project before retrying.</value>
+  </data>
+  <data name="UpgradeStaging" xml:space="preserve">
+    <value>Validating the upgrade from MES {0} to {1} in a temporary directory.</value>
+  </data>
+  <data name="UpgradeComplete" xml:space="preserve">
+    <value>Updated {0} project files for MES {1}. Review the changes, build the project and check the migration guide for manual steps.</value>
+  </data>
+  <data name="UpgradeFile" xml:space="preserve">
+    <value>Updated {0}</value>
+  </data>
+  <data name="UpgradeUnsupported" xml:space="preserve">
+    <value>Cannot determine the supported upgrade steps for MES {0}. Verify the version and CLI templates.</value>
+  </data>
+  <data name="UpgradeCleanup" xml:space="preserve">
+    <value>Could not remove the temporary upgrade directory '{0}'.</value>
+  </data>
 </root>

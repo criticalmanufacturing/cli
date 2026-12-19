@@ -63,6 +63,51 @@ namespace Cmf.CLI {
         /// <summary>Explains how to initialize a project before scaffolding packages.</summary>
         internal static string ProjectContextRequired => ResourceManager.GetString("ProjectContextRequired", resourceCulture);
 
+        internal static string UpgradeBuilderReview => ResourceManager.GetString("UpgradeBuilderReview", resourceCulture);
+        internal static string UpgradeFrameworkReview => ResourceManager.GetString("UpgradeFrameworkReview", resourceCulture);
+        internal static string UpgradeDependencyReview => ResourceManager.GetString("UpgradeDependencyReview", resourceCulture);
+        internal static string UpgradeInvalidStaging => ResourceManager.GetString("UpgradeInvalidStaging", resourceCulture);
+        internal static string UpgradeProfileMissing => ResourceManager.GetString("UpgradeProfileMissing", resourceCulture);
+        internal static string UpgradeWorkflowFailed => ResourceManager.GetString("UpgradeWorkflowFailed", resourceCulture);
+        internal static string UpgradeWorkflowReview => ResourceManager.GetString("UpgradeWorkflowReview", resourceCulture);
+        internal static string UpgradeWorkflowIncomplete => ResourceManager.GetString("UpgradeWorkflowIncomplete", resourceCulture);
+        internal static string UpgradeHelpReview => ResourceManager.GetString("UpgradeHelpReview", resourceCulture);
+        internal static string UpgradeCheckingPackages => ResourceManager.GetString("UpgradeCheckingPackages", resourceCulture);
+        internal static string UpgradeMigratingUi => ResourceManager.GetString("UpgradeMigratingUi", resourceCulture);
+        internal static string UpgradeMigratingIoT => ResourceManager.GetString("UpgradeMigratingIoT", resourceCulture);
+        internal static string UpgradeUiStep => ResourceManager.GetString("UpgradeUiStep", resourceCulture);
+        internal static string UpgradeReportDescription => ResourceManager.GetString("UpgradeReportDescription", resourceCulture);
+        internal static string UpgradeReportRequiresTarget => ResourceManager.GetString("UpgradeReportRequiresTarget", resourceCulture);
+        internal static string UpgradeReportPath => ResourceManager.GetString("UpgradeReportPath", resourceCulture);
+        internal static string UpgradeReportWrite => ResourceManager.GetString("UpgradeReportWrite", resourceCulture);
+        internal static string UpgradeProtectedFile => ResourceManager.GetString("UpgradeProtectedFile", resourceCulture);
+        internal static string UpgradeTargetDescription => ResourceManager.GetString("UpgradeTargetDescription", resourceCulture);
+        internal static string UpgradeTargetWithArguments => ResourceManager.GetString("UpgradeTargetWithArguments", resourceCulture);
+        internal static string UpgradeVersionRequired => ResourceManager.GetString("UpgradeVersionRequired", resourceCulture);
+        internal static string UpgradeSourceVersionRequired => ResourceManager.GetString("UpgradeSourceVersionRequired", resourceCulture);
+        internal static string UpgradeDowngrade => ResourceManager.GetString("UpgradeDowngrade", resourceCulture);
+        internal static string UpgradeAlreadyAtTarget => ResourceManager.GetString("UpgradeAlreadyAtTarget", resourceCulture);
+        internal static string UpgradeNoPackages => ResourceManager.GetString("UpgradeNoPackages", resourceCulture);
+        internal static string UpgradeUiError => ResourceManager.GetString("UpgradeUiError", resourceCulture);
+        internal static string UpgradeUiFailed => ResourceManager.GetString("UpgradeUiFailed", resourceCulture);
+        internal static string UpgradeDependencyUnsupported => ResourceManager.GetString("UpgradeDependencyUnsupported", resourceCulture);
+        internal static string UpgradeDependencyRestore => ResourceManager.GetString("UpgradeDependencyRestore", resourceCulture);
+        internal static string UpgradeDependencyOutsideProject => ResourceManager.GetString("UpgradeDependencyOutsideProject", resourceCulture);
+        internal static string UpgradeDependencyMissing => ResourceManager.GetString("UpgradeDependencyMissing", resourceCulture);
+        internal static string UpgradeUnsafePath => ResourceManager.GetString("UpgradeUnsafePath", resourceCulture);
+        internal static string UpgradeConflict => ResourceManager.GetString("UpgradeConflict", resourceCulture);
+        internal static string UpgradeChanged => ResourceManager.GetString("UpgradeChanged", resourceCulture);
+        internal static string UpgradeRollback => ResourceManager.GetString("UpgradeRollback", resourceCulture);
+        internal static string UpgradePackageInvalid => ResourceManager.GetString("UpgradePackageInvalid", resourceCulture);
+        internal static string UpgradeNpmFailed => ResourceManager.GetString("UpgradeNpmFailed", resourceCulture);
+        internal static string UpgradeRegistry => ResourceManager.GetString("UpgradeRegistry", resourceCulture);
+        internal static string UpgradeIncomplete => ResourceManager.GetString("UpgradeIncomplete", resourceCulture);
+        internal static string UpgradeStaging => ResourceManager.GetString("UpgradeStaging", resourceCulture);
+        internal static string UpgradeComplete => ResourceManager.GetString("UpgradeComplete", resourceCulture);
+        internal static string UpgradeFile => ResourceManager.GetString("UpgradeFile", resourceCulture);
+        internal static string UpgradeUnsupported => ResourceManager.GetString("UpgradeUnsupported", resourceCulture);
+        internal static string UpgradeCleanup => ResourceManager.GetString("UpgradeCleanup", resourceCulture);
+
         /// <summary>Optional Setup configuration help.</summary>
         internal static string InitConfigDescription => ResourceManager.GetString("InitConfigDescription", resourceCulture);
 

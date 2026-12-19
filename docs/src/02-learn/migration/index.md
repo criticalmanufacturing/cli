@@ -1,5 +1,7 @@
 # Migration
 
+This guide covers changes between CLI releases. To prepare a customization project for a different MES release, follow the [project upgrade workflow](../../03-explore/commands/upgrade.md).
+
 A big effort is made to ensure that a new CLI release does not break previous projects' scaffolding and maintains compatibility with previous MES releases.
 
 Nevertheless, please consider the conventions and instructions in this guide when upgrading the CLI for your project.
