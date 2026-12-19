@@ -117,6 +117,66 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="HelpSource" xml:space="preserve">
+    <value>Help package or standalone MkDocs directory. Existing MkDocs sites are skipped.</value>
+  </data>
+  <data name="HelpOutput" xml:space="preserve">
+    <value>New MkDocs package directory outside the source package. Required for Angular Help.</value>
+  </data>
+  <data name="HelpOutputRequired" xml:space="preserve">
+    <value>Specify --output to convert an Angular Help package.</value>
+  </data>
+  <data name="HelpAlreadyMkDocs" xml:space="preserve">
+    <value>This Help package already uses MkDocs. No conversion is required.</value>
+  </data>
+  <data name="HelpMixedSource" xml:space="preserve">
+    <value>Found both MkDocs configuration and Angular Help assets. Specify a source containing only one documentation format.</value>
+  </data>
+  <data name="HelpIncompleteMkDocs" xml:space="preserve">
+    <value>Incomplete MkDocs site. Check site_name, docs_dir and the presence of Markdown pages.</value>
+  </data>
+  <data name="HelpProject" xml:space="preserve">
+    <value>Project name for docs/&lt;project&gt;. Defaults to the current project.</value>
+  </data>
+  <data name="HelpPreview" xml:space="preserve">
+    <value>Report the planned conversion without writing files.</value>
+  </data>
+  <data name="HelpInvalidSource" xml:space="preserve">
+    <value>Expected an Angular Help package with cmfpackage.json and Markdown pages under projects/*/assets in '{0}'.</value>
+  </data>
+  <data name="HelpInvalidName" xml:space="preserve">
+    <value>Invalid {0} '{1}'. Use a single folder name with no path separators.</value>
+  </data>
+  <data name="HelpInvalidOutput" xml:space="preserve">
+    <value>Choose a new output directory outside the source package under an existing directory. Check for symbolic links in '{0}'.</value>
+  </data>
+  <data name="HelpCollision" xml:space="preserve">
+    <value>Multiple files map to '{0}'. Resolve the collision before conversion.</value>
+  </data>
+  <data name="HelpSeparateIndex" xml:space="preserve">
+    <value>Keeping '{0}' alongside the generated landing page. Review '{1}' after conversion.</value>
+  </data>
+  <data name="HelpMissingHome" xml:space="preserve">
+    <value>No source home page was found. Review the sample content in the generated project index.md before publishing.</value>
+  </data>
+  <data name="HelpMissingPage" xml:space="preserve">
+    <value>'{0}' has no generated page '{1}'. Run 'cmf build help generateBasedOnTemplates' in the Angular Help package and review the result before converting.</value>
+  </data>
+  <data name="HelpUnresolved" xml:space="preserve">
+    <value>{0} – unresolved local link '{1}'. Check the destination manually.</value>
+  </data>
+  <data name="HelpSummary" xml:space="preserve">
+    <value>Help conversion for {0} – {1} pages, {2} assets, {3} generator or duplicate files excluded, {4} unresolved links.</value>
+  </data>
+  <data name="HelpWritten" xml:space="preserve">
+    <value>Created MkDocs Help package at '{0}'. Review the converted content before replacing the Angular package.</value>
+  </data>
+  <data name="HelpUnsafe" xml:space="preserve">
+    <value>Cannot convert symbolic link or unsafe path '{0}'.</value>
+  </data>
+  <data name="HelpFrontMatter" xml:space="preserve">
+    <value>Unterminated YAML front matter in '{0}'.</value>
+  </data>
   <data name="IoTStandalonePackerRequired" xml:space="preserve">
     <value>MES v10 IoT packing requires @criticalmanufacturing/generator-iot with the cmf-iot-pack command. Update the project's generator dependency to a release that includes this command and reinstall dependencies in the IoT package directory.</value>
   </data>
