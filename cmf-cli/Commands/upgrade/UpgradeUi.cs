@@ -23,7 +23,8 @@ internal sealed class UpgradeUi(IFileSystem fileSystem, IDependencyVersionServic
     private const string Lock = "package-lock.json";
     private const string Package = "package.json";
 
-    internal IReadOnlyList<string> Execute(IDirectoryInfo source, IDirectoryInfo staged, NuGetVersion from, NuGetVersion to)
+    internal IReadOnlyList<string> Execute(IDirectoryInfo source, IDirectoryInfo staged, NuGetVersion from, NuGetVersion to,
+        Action reviewLegacyBuilders = null)
     {
         var completed = new List<string>();
         var step = "angular.json";
@@ -106,6 +107,7 @@ internal sealed class UpgradeUi(IFileSystem fileSystem, IDependencyVersionServic
         {
             if (original.Major != toolchain.CLI.Major)
                 throw Invalid(Core);
+            CheckBuilders(workspace);
             return completed;
         }
 
@@ -188,6 +190,7 @@ internal sealed class UpgradeUi(IFileSystem fileSystem, IDependencyVersionServic
             foreach (var name in migrations)
                 Update(name, Schematics, $"--name={name}");
 
+            CheckBuilders(Read(PathInStage("angular.json")));
             if (lockFile != null)
             {
                 Install("npm install --package-lock-only", "--package-lock-only", "--package-lock");
@@ -202,6 +205,36 @@ internal sealed class UpgradeUi(IFileSystem fileSystem, IDependencyVersionServic
         {
             if (lockFile == null && fileSystem.File.Exists(lockPath))
                 fileSystem.File.Delete(lockPath);
+        }
+
+        void CheckBuilders(JObject migrated)
+        {
+            if (migrated["projects"] is not JObject projects)
+                return;
+            const string browser = "@angular-devkit/build-angular:browser";
+            var legacy = false;
+            var edited = false;
+            foreach (var project in projects.Properties())
+            {
+                var build = project.Value["architect"]?["build"];
+                var builder = (string)build?["builder"];
+                if (builder is not (browser or "@angular-devkit/build-angular:ng-packagr"))
+                    continue;
+                legacy = true;
+                // The CM schematic adds the application builder's CSS loader to Webpack too.
+                // Only discard that exact generated default, never a setting supplied by the user.
+                if (builder == browser && build["options"] is JObject options &&
+                    options["loader"] is JObject loader && loader.Count == 1 && (string)loader[".css"] == "empty" &&
+                    workspace["projects"]?[project.Name]?["architect"]?["build"]?["options"]?["loader"] == null)
+                {
+                    options.Remove("loader");
+                    edited = true;
+                }
+            }
+            if (edited)
+                Write(PathInStage("angular.json"), migrated);
+            if (legacy && toolchain.CLI.Major >= 22)
+                reviewLegacyBuilders?.Invoke();
         }
 
         IReadOnlyList<string> SelectMigrations(JObject entries, Func<NuGetVersion, bool> applies)

@@ -83,6 +83,7 @@ The optional UTF-8 JSON report describes this invocation. Read the exit code and
 Paths use forward slashes and are relative to the project root. `source` can be null when the project configuration could not be read. A review item can point to a directory if the tool could not attribute a diagnostic to one file. Its `subject` can be null. The report excludes raw logs, command output and configuration values other than the MES versions.
 
 - `LEGACY_HELP`, `INDEPENDENT_DEPENDENCY`, `TARGET_FRAMEWORK` and `IOT_STANDALONE` identify items for manual verification.
+- `ANGULAR_BUILDER` flags legacy browser or ng-packagr builders on Angular 22 and later. Verify secondary entry point settings against the installed ng-packagr schema and review TypeScript deprecations. The CLI omits the generated CSS loader when a migration adds it to the Webpack browser builder. Existing loader settings are preserved.
 - `IOT_MISSING_TASK_METADATA`, `IOT_UNSUPPORTED_SCRIPT` and `IOT_BUNDLED_TASKS` block publication.
 - `NPM_LOCK_MISMATCH` blocks publication when a managed IoT dependency has a stale or missing lock entry. Check the indicated package and workspace lockfile, then retry with a new report path.
 

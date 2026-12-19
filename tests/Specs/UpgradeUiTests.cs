@@ -79,6 +79,45 @@ public class UpgradeUiTests
     }
 
     [Fact]
+    public void DoesNotPublishGeneratedApplicationLoaderOnTheBrowserBuilder()
+    {
+        const string input = """
+            {"projects":{
+              "old":{"architect":{"build":{"builder":"@angular-devkit/build-angular:browser","options":{"main":"src/main.ts"}}}},
+              "app":{"architect":{"build":{"builder":"@angular/build:application","options":{}}}},
+              "custom":{"architect":{"build":{"builder":"@angular-devkit/build-angular:browser","options":{"loader":{".css":"empty"}}}}}
+            }}
+            """;
+        fs.File.WriteAllText("/staged/angular.json", input);
+        void Migrate(IDirectoryInfo directory, string command, string[] arguments)
+        {
+            Run(directory, command, arguments);
+            if (!arguments.Contains("--name=update-12-0-0"))
+                return;
+            var workspace = JObject.Parse(input);
+            foreach (var project in new[] { "old", "app" })
+                workspace["projects"][project]["architect"]["build"]["options"]["loader"] = new JObject { [".css"] = "empty" };
+            fs.File.WriteAllText("/staged/angular.json", workspace.ToString());
+        }
+
+        var reviews = 0;
+        var upgrade = new UpgradeUi(fs, new DependencyVersionService(), Migrate);
+        upgrade.Execute(source, staged, from, to, () => reviews++);
+
+        var projects = JObject.Parse(fs.File.ReadAllText("/staged/angular.json"))["projects"];
+        var options = projects["old"]["architect"]["build"]["options"];
+        options["loader"].Should().BeNull();
+        options["main"].Value<string>().Should().Be("src/main.ts");
+        foreach (var project in new[] { "app", "custom" })
+            projects[project]["architect"]["build"]["options"]["loader"][".css"].Value<string>().Should().Be("empty");
+        reviews.Should().Be(1);
+
+        fs.File.WriteAllText("/source/package.json", fs.File.ReadAllText("/staged/package.json"));
+        upgrade.Execute(source, staged, to, to, () => reviews++).Should().BeEmpty();
+        reviews.Should().Be(2);
+    }
+
+    [Fact]
     public void MigratesEveryCrossedMajorThenRunsOnlyTheApplicableCmUpdatesInOrder()
     {
         fs.AddFile("/source/package-lock.json", new MockFileData("""

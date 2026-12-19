@@ -63,6 +63,7 @@ namespace Cmf.CLI {
         /// <summary>Explains how to initialize a project before scaffolding packages.</summary>
         internal static string ProjectContextRequired => ResourceManager.GetString("ProjectContextRequired", resourceCulture);
 
+        internal static string UpgradeBuilderReview => ResourceManager.GetString("UpgradeBuilderReview", resourceCulture);
         internal static string UpgradeFrameworkReview => ResourceManager.GetString("UpgradeFrameworkReview", resourceCulture);
         internal static string UpgradeDependencyReview => ResourceManager.GetString("UpgradeDependencyReview", resourceCulture);
         internal static string UpgradeInvalidStaging => ResourceManager.GetString("UpgradeInvalidStaging", resourceCulture);

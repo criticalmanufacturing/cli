@@ -155,7 +155,12 @@ internal sealed class UpgradeProject(IFileSystem fs)
                 {
                     report?.Enter("html");
                     Log.Information(string.Format(CliMessages.UpgradeMigratingUi, original.Name, target));
-                    new UpgradeUi(fs, versions).Execute(original, folder, source, target);
+                    new UpgradeUi(fs, versions).Execute(original, folder, source, target, () =>
+                    {
+                        var path = fs.Path.GetRelativePath(staged.FullName, fs.Path.Join(folder.FullName, "angular.json"));
+                        report?.Review("ANGULAR_BUILDER", path);
+                        Log.Warning(string.Format(CliMessages.UpgradeBuilderReview, path));
+                    });
                 });
             }
             else if (pins.Count > 0)
