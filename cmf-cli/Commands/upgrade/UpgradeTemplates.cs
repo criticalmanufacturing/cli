@@ -82,6 +82,13 @@ internal sealed class UpgradeTemplates(IFileSystem fs, NuGetVersion source, NuGe
     {
         Merge(file, Read(file), config =>
         {
+            // A second spelling would keep a stale value for consumers that bind keys case-insensitively.
+            foreach (var name in new[] { nameof(ProjectConfig.MESVersion), nameof(ProjectConfig.NugetVersion),
+                nameof(ProjectConfig.TestScenariosNugetVersion), nameof(ProjectConfig.NGXSchematicsVersion), "ISOLocation" })
+            {
+                if (config.Properties().Count(p => name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)) > 1)
+                    throw new CliException(string.Format(CliMessages.UpgradeConflict, name, file.FullName));
+            }
             config.Property(nameof(ProjectConfig.MESVersion), StringComparison.OrdinalIgnoreCase).Value = to;
             foreach (var name in new[] { nameof(ProjectConfig.NugetVersion), nameof(ProjectConfig.TestScenariosNugetVersion) })
             {

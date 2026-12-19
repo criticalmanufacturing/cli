@@ -15,7 +15,7 @@ using System.Xml;
 namespace Cmf.CLI.Commands;
 
 /// <summary>Updates NuGet references in a staged project, using NuGet's evaluated graph for each target.</summary>
-internal sealed class UpgradeDependencies(IDirectoryInfo root, UpgradeReport report)
+internal sealed class UpgradeDependencies(IDirectoryInfo root, UpgradeReport report, IReadOnlySet<string> olderFrameworks = null)
 {
     private static readonly StringComparer PackageIds = StringComparer.OrdinalIgnoreCase;
     private static readonly StringComparer Paths = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -72,9 +72,10 @@ internal sealed class UpgradeDependencies(IDirectoryInfo root, UpgradeReport rep
 
     internal static void Apply(IDirectoryInfo projectRoot, IEnumerable<IFileInfo> projects, NuGetVersion target,
         Func<IFileInfo, bool, int> restore = null, IEnumerable<IFileInfo> frameworkChanges = null,
-        string previousFramework = null, UpgradeReport report = null, IEnumerable<IFileInfo> stagedFiles = null)
+        string previousFramework = null, UpgradeReport report = null, IEnumerable<IFileInfo> stagedFiles = null,
+        IReadOnlySet<string> olderFrameworks = null)
     {
-        var upgrade = new UpgradeDependencies(projectRoot, report);
+        var upgrade = new UpgradeDependencies(projectRoot, report, olderFrameworks);
         upgrade.Run(projects, target, restore ?? Restore, (frameworkChanges ?? []).Select(f => f.FullName).ToHashSet(Paths),
             previousFramework, stagedFiles ?? []);
     }
@@ -103,6 +104,14 @@ internal sealed class UpgradeDependencies(IDirectoryInfo root, UpgradeReport rep
             }
 
             var frameworks = Frameworks(project, out var frameworkFile);
+            // A partially upgraded repository may already declare the target MES version.
+            // Preserve a custom TFM rather than guessing which baseline it came from.
+            if (frameworks is [string framework] && olderFrameworks?.Contains(framework) == true)
+            {
+                var relative = fs.Path.GetRelativePath(root.FullName, project.FullName);
+                report?.Review("TARGET_FRAMEWORK", relative, framework);
+                Log.Warning(string.Format(CliMessages.UpgradeFrameworkReview, relative, framework, target));
+            }
             if (frameworkChanges.Contains(frameworkFile))
             {
                 changedProjects.Add(project.FullName);

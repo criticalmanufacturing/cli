@@ -203,6 +203,9 @@
     <value>Cannot generate a valid HTML config.json from '{0}'. Transform sources must contain JSON properties without outer braces or a trailing comma. JSON error in the generated config.json: {1}</value>
     <comment>0 - Transform source path or cmfpackage.json path; 1 - JSON parser error with line and position in the generated config.json</comment>
   </data>
+  <data name="UpgradeFrameworkReview" xml:space="preserve">
+    <value>Review '{0}'. Its target framework '{1}' matches an earlier MES release. Verify compatibility with MES {2}.</value>
+  </data>
   <data name="UpgradeDependencyReview" xml:space="preserve">
     <value>Review '{0}' in '{1}' for MES {2}. Its version is managed independently. Verify the compatible release or regenerate the project SDK.</value>
   </data>

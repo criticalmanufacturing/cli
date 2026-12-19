@@ -48,6 +48,44 @@ public sealed class UpgradeReportTests
     }
 
     [Fact]
+    public void RejectsConflictingCasingOfManagedConfigurationKeysBeforePublishing()
+    {
+        const string input = """{"MESVersion":"11.2.0","mesVersion":"11.2.0"}""";
+        fs.File.WriteAllText(Config, input);
+        var original = fs.File.ReadAllText(Package);
+
+        Assert.Throws<CliException>(() => command.Execute(Target, null, Report));
+
+        Assert.Equal(input, fs.File.ReadAllText(Config));
+        Assert.Equal(original, fs.File.ReadAllText(Package));
+        Assert.False((bool)Read(Report)["published"]);
+    }
+
+    [Theory]
+    [InlineData(false, "net6.0")]
+    [InlineData(true, "net8.0")]
+    public void RepeatReportsAnOlderFrameworkWithoutRetargetingCustomCode(bool inherited, string framework)
+    {
+        command.Execute(Target, null, Report);
+        const string project = "/project/Business/Custom.csproj";
+        var owner = inherited ? "/project/Directory.Build.props" : project;
+        var xml = $"<Project><PropertyGroup><TargetFramework>{framework}</TargetFramework></PropertyGroup></Project>";
+        fs.AddFile(project, new MockFileData("<Project/>"));
+        fs.File.WriteAllText(owner, xml);
+
+        command.Execute(Target, null, Repeat);
+
+        var report = Read(Repeat);
+        Assert.Equal("needs_review", (string)report["status"]);
+        Assert.Empty(report["changedFiles"]);
+        var item = Assert.Single(report["reviewItems"]);
+        Assert.Equal("TARGET_FRAMEWORK", (string)item["code"]);
+        Assert.Equal("Business/Custom.csproj", (string)item["path"]);
+        Assert.Equal(framework, (string)item["subject"]);
+        Assert.Equal(xml, fs.File.ReadAllText(owner));
+    }
+
+    [Fact]
     public void StaleIoTLockBlocksPublicationAndIdentifiesTheDependency()
     {
         fs.AddFile("/project/IoT/cmfpackage.json", new MockFileData(

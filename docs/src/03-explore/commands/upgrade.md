@@ -25,6 +25,7 @@ The CLI reads the current MES version from the project configuration and stages 
 
 - The project configuration and MES package references are updated independently of the customization package version. Template updates cover selected settings such as the SDK, target frameworks and generated Dev Container image. Review custom templates and project-specific overrides separately.
 - The CLI restores affected .NET projects, checks shared package versions and validates existing NuGet lockfiles. Independently versioned utilities and generated SDKs require a compatibility check.
+- A single target framework that still matches an older MES profile is listed as `TARGET_FRAMEWORK` for review, including on repeat runs. Check compatibility before continuing. Resolve duplicate configuration keys that differ only in casing before upgrading.
 - IoT dependencies from the CLI templates follow the target MES release when pinned to the exact source version or its release tag. The CLI preserves ranges, local links and custom packages. Review other exact versions before accepting the upgrade.
 - For IoT projects with an existing npm lockfile, the CLI refreshes the install root, including shared npm workspaces, and checks the locked versions of managed dependencies. It leaves projects without a lockfile unlocked.
 - For Angular applications in HTML and Presentation packages, the CLI runs applicable Angular and Critical Manufacturing migrations and refreshes existing npm lockfiles. Review legacy Angular Help projects separately.

@@ -18,6 +18,8 @@ namespace Cmf.CLI.Commands;
 /// <summary>Project-wide orchestration for --to. Legacy package upgrade commands remain independent.</summary>
 internal sealed class UpgradeProject(IFileSystem fs)
 {
+    private const int MinimumMesMajor = 10;
+
     internal void Execute(NuGetVersion target, string manifest, string reportPath = null)
     {
         var root = FileSystemUtilities.GetProjectRoot(fs, throwException: true);
@@ -44,7 +46,7 @@ internal sealed class UpgradeProject(IFileSystem fs)
             report.Source = VersionUtilities.GetVersionText(source);
         if (target < source)
             throw new CliException(string.Format(CliMessages.UpgradeDowngrade, source, target));
-        if (source.Major < 10)
+        if (source.Major < MinimumMesMajor)
             throw new CliException(string.Format(CliMessages.UpgradeUnsupported, source));
 
         for (int major = source.Major; major <= target.Major; major++)
@@ -164,8 +166,13 @@ internal sealed class UpgradeProject(IFileSystem fs)
         {
             report?.Enter("dotnet");
             Log.Information(string.Format(CliMessages.UpgradeCheckingPackages, target));
+            var olderFrameworks = Enumerable.Range(MinimumMesMajor, target.Major - MinimumMesMajor)
+                .Select(major => versions.DotNetTargetFramework(new NuGetVersion(major, 0, 0)))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            olderFrameworks.Remove(versions.DotNetTargetFramework(target));
             UpgradeDependencies.Apply(staged, projects, target, frameworkChanges: frameworkChanges,
-                previousFramework: versions.DotNetTargetFramework(source), report: report, stagedFiles: files);
+                previousFramework: versions.DotNetTargetFramework(source), report: report, stagedFiles: files,
+                olderFrameworks: olderFrameworks);
         }
         foreach (var migrate in migrations)
             migrate();
