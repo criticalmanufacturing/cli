@@ -228,8 +228,7 @@ internal sealed class UpgradeTemplates(IFileSystem fs, NuGetVersion source, NuGe
                         next = to;
                     else if (value != toTag && Regex.IsMatch(value, @"^(release|alpha|beta|rc|next|canary|preview)-\d+$"))
                         throw new CliException(string.Format(CliMessages.UpgradeConflict, dependency.Path, file.FullName));
-                    else if (managed && value != to && value != toTag &&
-                        NuGetVersion.TryParseStrict(value, out var version) && !version.IsPrerelease)
+                    else if (managed && value != to && value != toTag && NuGetVersion.TryParseStrict(value, out _))
                     {
                         review(dependency.Name);
                         continue;

@@ -112,6 +112,33 @@ public sealed class UpgradeReportTests
     }
 
     [Fact]
+    public void ReportsExactIoTPrereleaseOnUpgradeAndRepeatWithoutChangingRanges()
+    {
+        fs.AddFile("/project/IoT/cmfpackage.json", new MockFileData(
+            """{"packageId":"Cmf.Custom.IoT","packageType":"IoT","version":"1.0.0"}"""));
+        const string input = """
+            {"dependencies":{
+                "@criticalmanufacturing/connect-iot-driver":"11.2.0-20260101.1",
+                "cmf-lbos":"^11.2.0-20260101.1"
+            }}
+            """;
+        const string path = "/project/IoT/package.json";
+        fs.AddFile(path, new MockFileData(input));
+
+        foreach (var destination in new[] { Report, Repeat })
+        {
+            command.Execute(Target, null, destination);
+            var report = Read(destination);
+            Assert.Equal("needs_review", (string)report["status"]);
+            Assert.True((bool)report["published"]);
+            var item = Assert.Single(report["reviewItems"]);
+            Assert.Equal("INDEPENDENT_DEPENDENCY", (string)item["code"]);
+            Assert.Equal("@criticalmanufacturing/connect-iot-driver", (string)item["subject"]);
+            Assert.Equal(input, fs.File.ReadAllText(path));
+        }
+    }
+
+    [Fact]
     public void RepeatReportsAnOlderIoTPinWithoutOverwritingIt()
     {
         command.Execute(Target, null, Report);

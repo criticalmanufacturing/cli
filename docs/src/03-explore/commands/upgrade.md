@@ -26,7 +26,7 @@ The CLI reads the current MES version from the project configuration and stages 
 - The project configuration and MES package references are updated independently of the customization package version. Template updates cover selected settings such as the SDK, target frameworks and generated Dev Container image. Review custom templates and project-specific overrides separately.
 - The CLI restores affected .NET projects, checks shared package versions and validates existing NuGet lockfiles. Independently versioned utilities and generated SDKs require a compatibility check.
 - A single target framework that still matches an older MES profile is listed as `TARGET_FRAMEWORK` for review, including on repeat runs. Check compatibility before continuing. Resolve duplicate configuration keys that differ only in casing before upgrading.
-- IoT dependencies from the CLI templates follow the target MES release when pinned to the exact source version or its release tag. The CLI preserves ranges, local links and custom packages. Review other exact versions before accepting the upgrade.
+- IoT dependencies from the CLI templates follow the target MES release when pinned to the exact source version or its release tag. The CLI preserves ranges, local links and custom packages. Other exact versions, including prerelease builds, are preserved and reported for manual review.
 - For IoT projects with an existing npm lockfile, the CLI refreshes the install root, including shared npm workspaces, and checks the locked versions of managed dependencies. It leaves projects without a lockfile unlocked.
 - For Angular applications in HTML and Presentation packages, the CLI runs applicable Angular and Critical Manufacturing migrations and refreshes existing npm lockfiles. Review legacy Angular Help projects separately.
 - The About text keeps the project label and build number. Only the MES suffix in the generated `$(Build.BuildNumber) - <MES version>` format is updated.
@@ -82,7 +82,7 @@ The optional UTF-8 JSON report describes this invocation. Read the exit code and
 
 Paths use forward slashes and are relative to the project root. `source` can be null when the project configuration could not be read. A review item can point to a directory if the tool could not attribute a diagnostic to one file. Its `subject` can be null. The report excludes raw logs, command output and configuration values other than the MES versions.
 
-- `LEGACY_HELP`, `INDEPENDENT_DEPENDENCY` and `IOT_STANDALONE` identify items for manual verification.
+- `LEGACY_HELP`, `INDEPENDENT_DEPENDENCY`, `TARGET_FRAMEWORK` and `IOT_STANDALONE` identify items for manual verification.
 - `IOT_MISSING_TASK_METADATA`, `IOT_UNSUPPORTED_SCRIPT` and `IOT_BUNDLED_TASKS` block publication.
 - `NPM_LOCK_MISMATCH` blocks publication when a managed IoT dependency has a stale or missing lock entry. Check the indicated package and workspace lockfile, then retry with a new report path.
 
