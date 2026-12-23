@@ -11,6 +11,13 @@ concurrency:
   group: release-artifacts-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 jobs:
+  single-file-assets:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/single-file.yml
+    with:
+      release-tag: ${{ github.event.release.tag_name }}
+
   build-binaries:
     runs-on: ubuntu-latest
     permissions:

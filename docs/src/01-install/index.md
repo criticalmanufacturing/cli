@@ -7,6 +7,10 @@ hide:
 
 This tutorial guides you through installing `@criticalmanufacturing/cli`, including prerequisites, installation steps, and validation.
 
+For an alternative installation without npm, see the optional
+[single-file release executables](../03-explore/guides/single-file-distribution.md).
+The npm installation below remains unchanged.
+
 ## 1. Prerequisites
 
 ### Node.js and NPM

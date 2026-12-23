@@ -1,0 +1,113 @@
+name: Single-file release assets
+
+on:
+  pull_request:
+    paths:
+      - 'cmf-cli/**'
+      - 'core/**'
+      - 'package*.json'
+      - 'scripts/tests/single-file.py'
+      - '.github/workflows/single-file.yml'
+      - '.github/workflows/npm-publish.yml'
+  workflow_call:
+    inputs:
+      release-tag:
+        description: Upload and verify extra assets on this release; empty only builds and tests.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check release platform contracts
+        run: node --test .github/scripts/release-artifacts.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate release version
+        if: inputs.release-tag != ''
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: test "$RELEASE_TAG" = "$(node -p "require('./npm/package.json').version")"
+      - name: Cross-compile Windows single executable
+        run: npm run build:prod:singlefile:win
+      - name: Publish Linux single executable
+        run: npm run build:prod:singlefile:linux
+      - name: Verify Windows publish layout (not execution)
+        run: |
+          test "$(find dist/single-file/win-x64 -mindepth 1 -maxdepth 1 | wc -l)" -eq 1
+          test -s dist/single-file/win-x64/cmf.exe
+      - name: Verify the relocated Linux executable
+        shell: bash
+        run: |
+          version=$(node -p "require('./npm/package.json').version")
+          python scripts/tests/single-file.py dist/single-file/linux-x64/cmf --expected-version "$version" --validate-business
+      - name: Name release assets
+        if: inputs.release-tag != ''
+        shell: bash
+        run: |
+          mkdir -p single-file-assets
+          cp dist/single-file/win-x64/cmf.exe single-file-assets/cmf-cli.singlefile.win-x64.exe
+          cp dist/single-file/linux-x64/cmf single-file-assets/cmf-cli.singlefile.linux-x64
+      - uses: actions/upload-artifact@v4
+        if: inputs.release-tag != ''
+        with:
+          name: single-file-release-assets
+          path: single-file-assets/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish-and-verify:
+    if: inputs.release-tag != ''
+    needs: build-and-test
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ inputs.release-tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: single-file-release-assets
+          path: single-file-assets
+      - name: Attach extra assets and verify released copies
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          for platform in win-x64 linux-x64; do
+            asset="cmf-cli.singlefile.$platform"
+            if [ "$platform" = win-x64 ]; then asset="$asset.exe"; fi
+            if ! grep -Fxq "$asset" <<< "$assets"; then
+              gh release upload "$RELEASE_TAG" "single-file-assets/$asset"
+            fi
+            gh release download "$RELEASE_TAG" --pattern "$asset" --dir "downloaded/$platform"
+            cmp "single-file-assets/$asset" "downloaded/$platform/$asset"
+          done
+          chmod +x downloaded/linux-x64/cmf-cli.singlefile.linux-x64
+      - name: Verify the released Linux executable
+        shell: bash
+        run: python scripts/tests/single-file.py downloaded/linux-x64/cmf-cli.singlefile.linux-x64 --expected-version "$RELEASE_TAG" --validate-business
