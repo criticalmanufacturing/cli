@@ -7,6 +7,28 @@ import { artifacts, verify } from './release-artifacts.mjs';
 
 const bytes = Buffer.from('PK synthetic release archive');
 
+test('single-file release platforms match existing ZIPs, not the broader build script targets', async () => {
+  const config = JSON.parse(await readFile(new URL('../release-artifacts.json', import.meta.url), 'utf8'));
+  const workflow = await readFile(new URL('../workflows/single-file.yml', import.meta.url), 'utf8');
+  const publishing = await readFile(new URL('../workflows/npm-publish.yml', import.meta.url), 'utf8');
+  const { scripts } = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+  const releaseTargets = config.files.map(file => /^cmf-cli\.(.+)\.zip$/.exec(file.local)[1]).sort();
+  const zipTargets = [...publishing.matchAll(/working-directory: dist\/(\S+)/g)].map(match => match[1]).sort();
+  assert.deepEqual(zipTargets, releaseTargets);
+  const singleFileTargets = /for platform in ([^;]+); do/.exec(workflow)[1].split(' ').sort();
+  assert.deepEqual(singleFileTargets, releaseTargets);
+  const buildPlatforms = [...workflow.matchAll(/npm run build:prod:singlefile:(\w+)/g)].map(match => match[1]);
+  const buildTargets = buildPlatforms.map(platform => /-r (\S+)/.exec(scripts[`build:prod:singlefile:${platform}`])[1]).sort();
+  assert.deepEqual(buildTargets, releaseTargets);
+  const runners = [...workflow.matchAll(/runs-on: (\S+)/g)].map(match => match[1]);
+  assert.ok(runners.length > 0);
+  assert.ok(runners.every(runner => runner === 'ubuntu-latest'), 'Keep single-file CI on Ubuntu runners');
+  for (const [platform, rid] of [['win', 'win-x64'], ['linux', 'linux-x64'], ['osx', 'osx-x64']]) {
+    assert.ok(scripts[`build:prod:singlefile:${platform}`].includes(`-r ${rid} -o dist/single-file/${rid}`));
+    assert.ok(scripts['build:prod:singlefile'].includes(`npm run build:prod:singlefile:${platform}`));
+  }
+});
+
 async function fixture(t, count = 1, version = '1.0.0') {
   const directory = await mkdtemp(join(tmpdir(), 'release-artifacts-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
